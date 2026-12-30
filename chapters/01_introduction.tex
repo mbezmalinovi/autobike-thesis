@@ -9,6 +9,8 @@ It currently uses a Hesai JT128 LiDAR for two tasks: localization with Direct Li
 LiDAR and onboard computer account for a large share of the additional hardware cost of about \SI{11500}{CHF} per vehicle~\cite{autobike2026presentation}.
 A stereo camera with an integrated IMU, the OAK-D Pro W PoE, is already mounted on the bicycle.
 
+% TODO Marko: add that it the camera is so far used for parking procedures
+
 \paragraph{Bike sharing and the rebalancing problem.}
 Bike-sharing systems went through several generations before they became successful, and each generation mainly added technology against theft and vandalism~\cite{fishman2016bikeshare}.
 Today their largest operating cost is rebalancing, i.e.\ moving bicycles from where trips end to where they start: it accounts for anywhere from \SI{30}{\percent} to over \SI{50}{\percent} of the operating costs~\cite{itdp2018bikeshare}.
@@ -16,6 +18,9 @@ Autonomous bicycles that reposition themselves have been proposed as a new appro
 An agent-based simulation of such a fleet concluded that the efficiency of an autonomous bicycle-sharing system could compensate for the additional cost of the autonomous bicycles~\cite{sanchez2022performance}.
 The AutoBike follows this idea: a bicycle that drives itself to the next user or back to a station removes the vans and the staff that rebalancing needs today.
 This matters most where manual rebalancing pays off least, in areas with few trips per bicycle away from dense city centers; autonomy could let operators offer shared bicycles there without a large supervising operation and so bring mobility to less densely populated areas \tbd{source for operator interest / pitch deck page}.
+
+
+% TODO Marko: there is no surce for that but cant we state that as is just as logical extention?
 
 \paragraph{Why the cost per vehicle matters.}
 Whether autonomy pays off is decided by the cost it adds to every single bicycle, because the fleet multiplies it.
@@ -29,6 +34,8 @@ If it can take over both tasks of the LiDAR, the LiDAR can be removed, and the c
 
 \section{Problem Statement and Research Question}
 % Storyline v1.2 (Marko, 30 Dec 2026): two equal parts, odometry and elevation map; low-cost hardware as a constraint and an outlook.
+
+% TODO Marko:  better visual formatting
 To remove the LiDAR, the stereo camera has to take over its two tasks: the localization, through stereo visual-inertial odometry (VIO) instead of DLIO, and the elevation map, through stereo depth instead of the LiDAR points.
 This thesis examines both.
 For each task it derives goals from what the bicycle does with the result, builds the camera-based replacement and tests it against these goals on own recordings, with the LiDAR as the reference.
@@ -37,6 +44,8 @@ For each task it derives goals from what the bicycle does with the result, build
 
 Low-cost hardware is treated as a constraint, not as a question of its own: the solution has to run on the CPU alone so that it can later move to a low-cost ARM board (\cref{sec:portability}).
 The move itself was not carried out and remains an outlook.
+
+% TODO Marko: here also same issue with CUP alone
 
 \paragraph{Sub-questions.}
 \begin{enumerate}
@@ -49,6 +58,8 @@ The move itself was not carried out and remains an outlook.
 
 \section{Contributions}
 % Draft 25 Nov (web chat) from the knowledge base; numbers are those already used in ch4-ch7.
+
+% TODO Marko: Im not really sure if we need this section
 This thesis contributes:
 \begin{itemize}
   \item goals for the two tasks of the LiDAR, derived from what the bicycle does with the pose and with the elevation map, and system- and sensor-level requirements including portability to low-cost ARM hardware as a fixed requirement (\cref{ch:requirements,ch:camera});
@@ -63,6 +74,10 @@ This thesis contributes:
 \end{itemize}
 
 \section{Outline}
+
+
+% TODO Marko: do you think another layout wold make it better to read? instead a bandwurm...
+
 \Cref{ch:background} introduces the AutoBike, the principles of visual-inertial and LiDAR-inertial odometry and the metrics used.
 \Cref{ch:requirements} derives the goals for the two tasks of the LiDAR and the system-level requirements from the application.
 \Cref{ch:selection} selects the candidate pipelines from the literature, benchmarks them on EuRoC and re-evaluates them on our own recordings.
