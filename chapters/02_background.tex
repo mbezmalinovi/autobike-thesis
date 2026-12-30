@@ -4,13 +4,20 @@
 \section{The AutoBike System}
 \label{sec:autobike}
 % Draft 25 Nov (web chat). Component list and stack from the team report; to check against the report text before submission.
-The AutoBike is a bicycle that drives autonomously at walking speed (\SI{1.39}{m/s}), for example to the next user or back to a station~\cite{autobike2026report}.
+The AutoBike is a bicycle that drives autonomously at walking speed (\SI{1.39}{m/s}), 
+
+% TODO Marko: use 5kmh 
+
+for example to the next user or back to a station~\cite{autobike2026report}.
 Its main sensors and computer are:
 \begin{itemize}
   \item an NVIDIA Jetson AGX Orin 64\,GB as onboard computer, with twelve Cortex-A78AE cores at \SI{2.2}{GHz} and an Ampere GPU~\cite{nvidia2022orinbrief};
   \item a Hesai JT128 LiDAR with an internal IMU for localization and the elevation map~\cite{autobike2026report};
   \item the OAK-D Pro W PoE stereo camera with two global-shutter OV9282 sensors, a baseline of \SI{7.5}{cm}, an integrated IMU and an on-device vision processor~\cite{luxonis2026oakdprow}, connected over Power over Ethernet because a USB~3 connection interfered with the GNSS reception~\cite{autobike2026presentation};
   \item a u-blox ZED-F9R GNSS receiver with RTK corrections~\cite{autobike2026report}.
+
+% TODO Marko: what about the depth cam??!
+  
 \end{itemize}
 The software runs on ROS~2 Humble.
 DLIO~\cite{chen2023dlio} estimates the pose from the LiDAR and its IMU, an elevation map is built from the LiDAR points and analyzed for traversability, and Nav2 with a Regulated Pure Pursuit controller and a behavior tree plans and follows the path; a marker-based routine docks the bicycle at the station~\cite{autobike2026report}.
@@ -49,11 +56,19 @@ Learning-based systems replace parts of the pipeline with neural networks: DROID
 Their performance depends on the domain: DROID-SLAM performs very well indoors but struggles on KITTI, where classical methods perform well, while DPV-SLAM performs well on both~\cite{lipson2024dpvslam}.
 All of them run on a GPU, which conflicts with the portability requirement of this thesis (\cref{sec:portability}); they are therefore discussed only in the outlook.
 
+% TODO Marko: maybe since we dropped the cpu requrement we still have to better explain that we want to have a pipeline with as least cpu as possible. you get the idea right?
+
 \section{LiDAR-Inertial Odometry}
 \label{sec:dlio}
 DLIO registers each LiDAR scan directly against a local map of keyframes and corrects the motion distortion of the scan in continuous time with the IMU, from coarse to fine~\cite{chen2023dlio}.
 On the bicycle it runs as a pure LiDAR-inertial odometry that receives no GNSS input (\cref{sec:protocol}); it serves as the reference trajectory in this thesis.
 DLIO is an odometry, not a SLAM system: its map is local and it closes no loops, which its authors leave for future work~\cite{chen2023dlio}; the later DLIOM adds a factor graph over the keyframes with loop closures~\cite{chen2023dliom}.
+
+
+% TODO Marko: which its authors leave for future work~\cite{chen2023dlio}; the later DLIOM adds a factor graph over the keyframes with loop: TMI delete
+
+
+
 DLIO and Basalt therefore belong to the same class, and both drift over long distances, which is why this thesis compares them by their local error.
 DLIO runs on the CPU only.
 With the JT128 it processes about 230,000 points per scan~\cite{autobike2026report}, roughly fourteen times the maximum of 16,384 points in the DLIO evaluation~\cite{chen2023dlio} (\cref{app:rk3588}).
@@ -62,6 +77,8 @@ With the JT128 it processes about 230,000 points per scan~\cite{autobike2026repo
 \label{sec:elevation-background}
 A robot-centric elevation map stores the terrain height in a 2.5D grid around the robot and fuses new range measurements with the motion estimate~\cite{fankhauser2018probabilistic}; a GPU implementation processes dense LiDAR or depth-camera point clouds in real time~\cite{miki2022elevation}.
 On the AutoBike it is built from the LiDAR; replacing this input by stereo depth is treated as a first outlook in this thesis (\cref{ch:conclusion}).
+
+% TODO Marko: im confused didnt we already try to replace it? so why refering to the outlook. kinda confusing.
 
 \section{Benchmarks and Metrics}
 \label{sec:metrics-background}

@@ -61,7 +61,14 @@ This gives three goals, with the LiDAR map as the reference.
 M1: every step that is lethal in the LiDAR map is also lethal in the camera map, up to \SI{6}{m} ahead.
 % Marko: sources of the 0.30 m inflation, the 0.15 m footprint margin and the 0.83 m braking distance (final presentation); nav_stack_facts.md lists 0.8 m inflation and a body radius of 0.46 m.
 M2: the camera map places an obstacle at most \SI{0.45}{m} to the side of where the LiDAR map has it, the sum of the \SI{0.30}{m} that the planner keeps around lethal cells and the \SI{0.15}{m} by which the planning footprint is wider than the bicycle \tbd{Marko: sources}.
+
+% TODO Marko: sources are in the team stack?!
+
 M3: \SI{1}{m} ahead of the bicycle, the camera map places an obstacle at most \SI{0.17}{m} farther away than the LiDAR map: at the maximum speed of \SI{5}{km/h} the bicycle needs \SI{0.83}{m} to stop \tbd{Marko: source}, which leaves \SI{0.17}{m}.
+
+% TODO Marko: goal one is to see it goal three is to not have an offset in long direction so even if we yould approach it with full speed and have to break we would still have a margin at 1m
+
+
 M3 is one-sided, because an obstacle drawn too near only makes the bicycle stop earlier.
 The area closer than \SI{1}{m} is not judged: an obstacle that the bicycle approaches has been seen before it gets there.
 
@@ -108,7 +115,12 @@ S10 & Portability & CPU only, no mandatory CUDA, license without platform bindin
 \end{tabularx}
 \end{table}
 
+% TODO Marko: i think the text below doesnt fit in here noone knows about S5 and S10 yet and the text above is to generic to really tell something valuable... 
 S5 and S10 were tightened on 7~December, after the controller rate had been read from the team's code: from \SI{10}{Hz} to \SI{20}{Hz} and, following from it, from \SI{100}{ms} to \SI{50}{ms} per frame; the literature selection of \cref{ch:selection} used the original values.
+
+
+% TODO Marko: also here below. its really tirng to read this. like its not really relevant. what is relevant is basically the poserate. latency is just a ruff guess whtat we did rith the one cell map so it should be suficient small and then we have the computational load which we have as an goal defined in the final presentation and then robustness and protability is so trivial that you dont have to name it i guess. portalbility is also already kind of mentioned above 
+
 
 \section{First Version of the Accuracy Targets}
 \label{sec:first-version}
@@ -129,8 +141,15 @@ The goals of \cref{sec:goals} were formulated in December 2026 for the final pre
 The RPE over \SI{10}{m} remains the metric of the pipeline comparison and of the tuning (\cref{ch:selection,ch:evaluation}), where the \SI{0.10}{m} of S1 are still quoted as a reference value.
 The results against S1, S2 and S4 are documented in \cref{app:first-requirements}.
 
+
+% TODO Marko: i think we have a conflict here about the ATE look in the final presentation and propose the best way to solve it!
+
 \section{Evaluation Metrics}
-We use the absolute trajectory error (ATE) and the relative pose error (RPE) following Zhang and Scaramuzza~\cite{zhang2018tutorial}. For VIO, position and yaw are unobservable; trajectories are therefore aligned with four degrees of freedom. RTK-GNSS provides positions only; roll, pitch and height are evaluated against DLIO, recorded on the same runs.
+We use the absolute trajectory error (ATE) and the relative pose error (RPE) following Zhang and Scaramuzza~\cite{zhang2018tutorial}. For VIO, position and yaw are unobservable; trajectories are therefore aligned with four degrees of freedom.
+
+% TODO Marko: explain this better
+
+RTK-GNSS provides positions only; roll, pitch and height are evaluated against DLIO, recorded on the same runs.
 The RPE over \SI{10}{m} compares pipelines and configurations.
 The goals O1 and O2 are checked with the position error after a given distance without GNSS, split along and across the direction of travel (\cref{sec:results-localization}).
 The goals M1 to M3 are checked per obstacle of the LiDAR map that lies in the view of the camera (\cref{sec:results-elevation}).
