@@ -2,7 +2,6 @@
 \chapter{Conclusion and Outlook}
 \label{ch:conclusion}
 
-\chgon
 \section{Conclusion}
 % Storyline v1.2 (30 Dec 2026)
 This thesis asked whether the existing stereo camera of the autonomous bicycle can replace its LiDAR in its two tasks: the localization, with stereo VIO instead of DLIO, and the elevation map, with stereo depth instead of the LiDAR points.
@@ -27,7 +26,6 @@ Errors in the data chain, above all the stereo calibration, were larger than any
 With a baseline of \SI{7.5}{cm} the camera resolves distant points with less than two pixels of disparity, so every residual calibration error appears directly as scale error in the odometry and as a wrong height in the map (\cref{sec:disc-limits}).
 The same two properties of the camera, the calibration and the baseline, thus limit both tasks.
 
-\chgoff
 \section{Outlook}
 \paragraph{Calibration.}
 The common offset of about one pixel in both the factory and our own calibration suggests a systematic cause \tbd{OP-131}.
@@ -53,6 +51,6 @@ On the bicycle, the drift is bounded by the RTK-GNSS whenever it is available; f
 Moving the pipeline to an ARM board such as the RK3588 (\cref{app:rk3588}) would turn the cost argument of \cref{ch:introduction} into a measured result.
 
 \paragraph{Elevation map.}
-\chg{The elevation map needs a better depth before the planner can use it.}
+The elevation map needs a better depth before the planner can use it.
 On the depth side, the first steps are a check of the stereo calibration at every start, since the rows of the rectified images were offset by about one pixel in some recordings and not in others, an online estimate of the disparity offset, and a camera with a larger baseline (\cref{sec:results-elevation}).
 Whether these are sufficient, or whether stereo depth has to be combined with other low-cost range sensors, remains open.

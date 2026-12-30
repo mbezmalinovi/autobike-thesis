@@ -107,7 +107,6 @@ The weighting was tested under a protocol written before the first result~\cite{
 All twelve best configurations weight every observation of a point, not only the left-right pair, and give full weight only to points nearer than about \SI{1.5}{m}, i.e.\ the weight falls roughly with the inverse depth.
 The results are reported in \cref{sec:results-complete}.
 
-\chgon
 \paragraph{Overview of all measures.}
 % Storyline v1.2 (Marko, 30 Dec 2026): everything we tried on the odometry in one table. Values from this chapter, ch5, ch7 and appendices D, E; nothing new measured. Dani to check (OP-249).
 \Cref{tab:tuning-overview} lists every measure we tried on the odometry with its effect.
@@ -118,7 +117,7 @@ The rows were not all measured on the same recordings and at the same calibratio
   \centering
   \caption{Everything tried on the odometry, with its effect. Unless stated otherwise: Basalt, error over \SI{10}{m} against DLIO, weighted over the eleven recordings (default \SI{0.181}{m}). Details in the sections given.}
   \label{tab:tuning-overview}
-  \small\chgon
+  \small
   \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{@{}p{0.34\linewidth}p{0.40\linewidth}p{0.20\linewidth}@{}}
     \toprule
@@ -155,7 +154,6 @@ The rows were not all measured on the same recordings and at the same calibratio
   \end{adjustbox}
 \end{table}
 
-\chgoff
 \section{Basalt ROS~2 Node}
 \label{sec:basalt-node}
 
@@ -208,4 +206,4 @@ The map from the camera was built and evaluated offline from recordings.
 The depth comes either from semi-global matching on the host or from the stereo engine of the camera, which streams it at 400P with about \SI{15}{Hz} (\cref{ch:camera}).
 The depth pixels are thinned (every second pixel, \SI{5}{cm} voxels), transformed with the camera mounting and the pose, and fused in our port of the height update of the team's GPU elevation mapping~\cite{miki2022elevation} with the team's parameters, rebuilt every second from a window of \SI{3}{s}.
 On identical LiDAR clouds the port reproduces the team's implementation (\cref{par:cupy-oak}).
-For the comparison with the LiDAR map as the planner sees it, we also ported the team's cost computation, which marks a cell as lethal from its step, roughness and roll (\cref{par:best-map})\chg{; the goals of \cref{sec:goals} are judged on the step criterion alone.}
+For the comparison with the LiDAR map as the planner sees it, we also ported the team's cost computation, which marks a cell as lethal from its step, roughness and roll (\cref{par:best-map}); the goals of \cref{sec:goals} are judged on the step criterion alone.

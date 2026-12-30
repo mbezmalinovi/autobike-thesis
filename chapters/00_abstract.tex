@@ -1,7 +1,6 @@
 % Rewritten 30 Dec 2026 (web chat) along storyline v1.2: two tasks, goals of the final presentation (K186, K220, K224, K292, K298).
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-\chgon
 The autonomous shared bicycle AutoBike localizes itself and maps the ground with a LiDAR whose cost, together with the onboard computer it requires, dominates the price of the sensor setup.
 This thesis investigates whether the stereo camera already mounted on the bicycle can replace the LiDAR in its two tasks: the localization, with stereo visual-inertial odometry (VIO) on the CPU alone, and the elevation map, with stereo depth.
 For both tasks, goals are derived from what the bicycle does with the result: the odometry has to bridge a GNSS outage of \SI{60}{m} with less than \SI{1.5}{m} longitudinal and \SI{2.15}{m} lateral error so that the waypoints stay reachable, and the map must neither miss nor misplace obstacles of \SI{10}{cm} so that the bicycle does not collide.
@@ -15,4 +14,3 @@ In recordings of the same day in which the calibration was off by one pixel it c
 The main limits of both tasks are the stereo calibration, which changed between and within recording days, and the short baseline of the camera; both had a larger effect than the choice of the pipeline or its parameters.
 Replacing the LiDAR and the GPU computer by the camera and a low-cost ARM board would reduce the sensor and computing cost per bicycle by about \SI{82}{\percent} \tbd{cite price sources}.
 With this camera the replacement is not yet complete; a check of the calibration at every start and a camera with a larger baseline are the next steps.
-\chgoff
