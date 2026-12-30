@@ -76,6 +76,34 @@ Without the IMU (visual only) Basalt's error triples, so the inertial part contr
 \end{table}
 S1 is missed by a factor of about six and S4 by a factor of about seven; the causes are discussed in \cref{ch:discussion}.
 
+\section{Results Against the First Version of the Accuracy Targets}
+\label{app:first-requirements}
+% Moved word for word from ch7 'Localization Results' (storyline v1.2, 30 Dec 2026). S1, S2 and S4 are defined in sec:first-version.
+This section compares the selected pipeline with the accuracy requirements S1, S2 and S4 on the eleven recordings (\SI{4.06}{km}), for the configuration of the complete comparison (default parameters, principal-point shift \SI{+0.3}{px}) and for robust~2 with the principal point from GNSS.
+
+
+\paragraph{Local horizontal error (S1).}
+% K186 (per recording), K221 (shares, look-ahead windows); results/2026-12-04_final_prep/, results/2026-12-07_p1_envelope/README.md
+Per recording, the median error of robust~2 over \SI{10}{m} is \SIrange{0.080}{0.098}{m} on the four Dübendorf segments, \SI{0.102}{m} on the sidewalk, \SI{0.107}{m} on the bike lane, \SI{0.123}{m} on the airfield at night, \SIrange{0.176}{0.192}{m} on city streets, \SI{0.195}{m} in the hangar and \SI{0.215}{m} on the crowded square~\cite{autobike2026finalprep}.
+S1 is therefore met in the median on the open airfield by day and missed by up to a factor of two in the city.
+It is a property of the median, not a guarantee: in a pre-registered count~\cite{autobike2026envelope}, robust~2 stays below \SI{0.10}{m} on \SI{54}{\percent} of the \SI{10}{m} segments of the airfield by day (\SI{95}{\percent} interval 48 to 60), on \SI{29}{\percent} in the city and on \SI{41}{\percent} of the whole route, against \SIlist{37;6;24}{\percent} for the default configuration, and the 95th percentile of the error is \SIrange{0.31}{0.72}{m} depending on the type of route.
+Over the distance that the elevation map looks ahead the error is smaller: its median is \SI{0.049}{m} over \SI{2}{m} and \SI{0.074}{m} over \SI{4}{m}, and \SI{83}{\percent} and \SI{66}{\percent} of these windows stay below \SI{0.10}{m}.
+
+\paragraph{Vertical error (S2).}
+% K189, K221
+The vertical error of the default configuration over \SI{10}{m} is \SIrange{0.065}{0.164}{m} on all eleven recordings, above the \SI{0.05}{m} of S2~\cite{autobike2026finalprep}.
+Over \SI{4}{m} the median of robust~2 is \SI{0.049}{m} on the whole route, at the limit, with a 95th percentile of \SI{0.17}{m}~\cite{autobike2026envelope}.
+The vertical accuracy of DLIO itself is not known, because the height of the RTK float solution is no valid reference, so these values are an upper bound.
+
+\paragraph{Drift without GNSS (S4).}
+% K190, K220 (results/2026-12-07_p2_outages/README.md), K224 (results/2026-12-07_a1_s5s6/README.md)
+The error after \SI{350}{m} of a trajectory aligned at its start is not a valid measure of S4, because the heading error of the alignment dominates it.
+We therefore simulated outages on the four Dübendorf segments: at 166 start points, position and heading of the odometry are fitted to the GNSS track over the preceding \SI{50}{m}, GNSS is then switched off, and the horizontal error to GNSS is measured after a given distance~\cite{autobike2026outages}.
+The median error reaches the \SI{1.5}{m} of S4 after \SI{58}{m} for robust~2, \SI{72}{m} for the weighted configuration, \SI{63}{m} for the default and \SI{127}{m} for DLIO; after \SI{350}{m} it is \SIrange{14}{21}{m} for Basalt and \SI{8.6}{m} for DLIO.
+S4 is thus missed by every odometry, DLIO included, and the VIO bridges about half the distance of DLIO.
+The error after an outage is mostly lateral: after \SI{80}{m} its 95th percentile is \SI{1.90}{m} along and \SI{5.47}{m} across the direction of travel for robust~2, against \SI{1.53}{m} and \SI{2.57}{m} for DLIO~\cite{autobike2026alongcross}.
+Bridging the \SI{279}{m} without usable GNSS observed in the city therefore needs a heading or position reference besides the odometry, not further tuning of the VIO.
+
 \section{Influence of the Scene}
 \label{sec:results-scene}
 

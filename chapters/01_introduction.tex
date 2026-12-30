@@ -5,6 +5,7 @@
 % Overleaf feedback Marko 25 Nov: expand the bike-sharing context, why per-unit cost matters (competitiveness, vandalism), operation in remote areas.
 The AutoBike is an autonomous bicycle developed in a focus project at ETH Zurich.
 It currently uses a Hesai JT128 LiDAR for two tasks: localization with Direct LiDAR-Inertial Odometry (DLIO)~\cite{chen2023dlio} and the elevation map in which curbs, steps and ramps are detected.
+% TODO (30 Dec): the final presentation gives 11,500 USD, this sentence CHF; decide once.
 LiDAR and onboard computer account for a large share of the additional hardware cost of about \SI{11500}{CHF} per vehicle~\cite{autobike2026presentation}.
 A stereo camera with an integrated IMU, the OAK-D Pro W PoE, is already mounted on the bicycle.
 
@@ -24,46 +25,49 @@ A vehicle that has to be competitive with conventional shared bicycles therefore
 
 \paragraph{Why vision.}
 The stereo camera is already on the bicycle, needs no moving parts and costs about half as much as the LiDAR, at a list price of USD~679~\cite{luxonis2026oakdproshop}.
-If it can take over the localization, the LiDAR can be removed, and the computing load of the remaining pipeline decides whether the expensive onboard computer can be replaced by a low-cost ARM board as well (\cref{sec:portability}, \cref{app:rk3588}).
+If it can take over both tasks of the LiDAR, the LiDAR can be removed, and the computing load of the remaining pipeline decides whether the expensive onboard computer can be replaced by a low-cost ARM board as well (\cref{sec:portability}, \cref{app:rk3588}).
 
 \section{Problem Statement and Research Question}
-To remove the LiDAR, the stereo camera has to take over its two tasks: localization, through stereo visual-inertial odometry (VIO), and the elevation map, through stereo depth.
-% Scope (Marko, Overleaf feedback 25 Nov): the odometry is the final scope; the elevation map is only a first outlook, not optimized. To confirm with Christian (open point).
-This thesis focuses on the localization.
-The elevation map from stereo depth is examined as an outlook: we test whether the camera's depth can replace the LiDAR map for the planner, without developing a new mapping method.
+% Storyline v1.2 (Marko, 30 Dec 2026): two equal parts, odometry and elevation map; low-cost hardware as a constraint and an outlook.
+To remove the LiDAR, the stereo camera has to take over its two tasks: the localization, through stereo visual-inertial odometry (VIO) instead of DLIO, and the elevation map, through stereo depth instead of the LiDAR points.
+This thesis examines both.
+For each task it derives goals from what the bicycle does with the result, builds the camera-based replacement and tests it against these goals on own recordings, with the LiDAR as the reference.
 
-\paragraph{Research question.} \emph{Can the existing stereo camera replace the LiDAR of the autonomous bicycle for localization? Specifically: which stereo VIO pipeline is best suited to replace DLIO, how close does it come to DLIO's accuracy, and can it run on low-cost ARM hardware?}
+\paragraph{Research question.} \emph{Can the existing stereo camera replace the LiDAR of the autonomous bicycle in its two tasks? Specifically: (1) can stereo VIO replace DLIO for the localization, and which pipeline is best suited; (2) can the stereo depth of the camera replace the LiDAR points for the elevation map?}
+
+Low-cost hardware is treated as a constraint, not as a question of its own: the solution has to run on the CPU alone so that it can later move to a low-cost ARM board (\cref{sec:portability}).
+The move itself was not carried out and remains an outlook.
 
 \paragraph{Sub-questions.}
 \begin{enumerate}
-  \item Which constraints and decision variables apply to this thesis? (\cref{ch:requirements})
-  \item Which requirements follow from the application at system and sensor level? (\cref{ch:requirements,ch:camera})
-  \item Which pipeline best meets the localization requirements? (\cref{ch:selection})
+  \item Which constraints apply, and which goals follow from what the bicycle does with the pose and with the elevation map? (\cref{ch:requirements})
+  \item Which pipeline best meets the requirements of the localization? (\cref{ch:selection})
   \item Does the OAK-D Pro W PoE meet the sensor requirements of the selected pipeline, and where are its limits? (\cref{ch:camera,ch:implementation})
-  \item Is the accuracy sufficient compared with DLIO, and what limits it? (\cref{ch:evaluation,ch:discussion})
+  \item Does the odometry reach its goals, and what limits it? (\cref{ch:evaluation,ch:discussion})
+  \item Does the elevation map from stereo depth reach its goals, and what limits it? (\cref{ch:evaluation,ch:discussion})
 \end{enumerate}
 
 \section{Contributions}
 % Draft 25 Nov (web chat) from the knowledge base; numbers are those already used in ch4-ch7.
 This thesis contributes:
 \begin{itemize}
-  \item a derivation of system- and sensor-level requirements for the localization of an autonomous shared bicycle, including portability to low-cost ARM hardware as a fixed requirement (\cref{ch:requirements,ch:camera});
+  \item goals for the two tasks of the LiDAR, derived from what the bicycle does with the pose and with the elevation map, and system- and sensor-level requirements including portability to low-cost ARM hardware as a fixed requirement (\cref{ch:requirements,ch:camera});
   \item a literature-based selection of stereo VIO pipelines from three comparison studies, with knock-out criteria for computing platform and licence, which narrows the field to ORB-SLAM3, Basalt and OKVIS2 (\cref{ch:selection});
   \item a reproducible benchmark of ORB-SLAM3 and Basalt on EuRoC on an x86 reference computer and on the Jetson AGX Orin, with all build fixes documented (\cref{sec:benchmark,sec:build});
   \item own recordings of the bicycle with LiDAR, camera, IMU and GNSS, and a fair comparison protocol with separate tuning and held-out recordings and DLIO as an independent reference, on which Basalt was selected (\cref{ch:evaluation,sec:reevaluation});
   \item the identification of errors in the data chain that were larger than any difference between the pipelines: a stereo pairing offset, a crash of ORB-SLAM3 on IMU dropouts, and a stereo calibration error to which the scale reacts by \SIrange{6}{8}{\percent} per pixel (\cref{sec:tuning,sec:calib-sync});
-  \item a cross-validated tuning protocol showing which part of the error parameters can remove and which part only the calibration can (\cref{sec:tuning});
+  \item a cross-validated tuning protocol showing which part of the error parameters can remove and which part only the calibration can, with an overview of every measure tried and its effect (\cref{sec:tuning,tab:tuning-overview});
   \item a ROS~2 node for Basalt integrated into the bicycle's stack, running live at \SI{30}{Hz} with a latency analysis of the whole chain (\cref{sec:basalt-node,sec:results-live-stack});
-  \item a pre-registered comparison of the elevation map from the camera's stereo depth with the LiDAR map as the planner sees it, including the dependence of the result on the state of the stereo calibration (\cref{sec:results-elevation});
+  \item an elevation map from the camera's stereo depth, tested per obstacle against three safety goals with the LiDAR map as the reference, and the finding that the result depends on the state of the stereo calibration, which changed within one day (\cref{sec:results-elevation});
   \item an assessment of how far the camera hardware limits the accuracy, with the options for a replacement (\cref{ch:camera,ch:discussion}).
 \end{itemize}
 
 \section{Outline}
 \Cref{ch:background} introduces the AutoBike, the principles of visual-inertial and LiDAR-inertial odometry and the metrics used.
-\Cref{ch:requirements} derives the requirements S1--S10 from the application.
+\Cref{ch:requirements} derives the goals for the two tasks of the LiDAR and the system-level requirements from the application.
 \Cref{ch:selection} selects the candidate pipelines from the literature, benchmarks them on EuRoC and re-evaluates them on our own recordings.
 \Cref{ch:camera} checks the OAK-D Pro W PoE against the sensor-level requirements.
 \Cref{ch:implementation} describes the hardware, the integration, the calibration and the tuning on the bicycle.
-\Cref{ch:evaluation} reports the comparison of four pipelines, the localization results against the requirements, the live tests in the full stack and the elevation map from stereo depth.
+\Cref{ch:evaluation} reports the comparison of four pipelines, the odometry against its goals, the live tests in the full stack and the elevation map from stereo depth against its goals.
 \Cref{ch:discussion} discusses whether the camera can replace the LiDAR and what limits the accuracy, and \cref{ch:conclusion} answers the research question and gives an outlook.
-The appendices document the details that the chapters summarize: the benchmark and the problems of the first choice, the calibration checks and parameter searches, the earlier comparisons, the elevation-map studies and the GNSS analysis.
+The appendices document the details that the chapters summarize: the benchmark and the problems of the first choice, the calibration checks and parameter searches, the earlier comparisons, the results against the first version of the accuracy targets, the first tests of the elevation map and the GNSS analysis.

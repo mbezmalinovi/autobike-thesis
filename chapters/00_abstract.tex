@@ -1,12 +1,16 @@
-% Updated 29 Dec 2026 (web chat) with the final localization and elevation-map results (K186, K220, K221, K258).
+% Rewritten 30 Dec 2026 (web chat) along storyline v1.2: two tasks, goals of the final presentation (K186, K220, K224, K292, K298).
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 The autonomous shared bicycle AutoBike localizes itself and maps the ground with a LiDAR whose cost, together with the onboard computer it requires, dominates the price of the sensor setup.
-This thesis investigates whether the stereo camera already mounted on the bicycle can replace the LiDAR: for localization using stereo visual-inertial odometry (VIO) on the CPU alone and, as an outlook, for the elevation map using stereo depth.
+This thesis investigates whether the stereo camera already mounted on the bicycle can replace the LiDAR in its two tasks: the localization, with stereo visual-inertial odometry (VIO) on the CPU alone, and the elevation map, with stereo depth.
+For both tasks, goals are derived from what the bicycle does with the result: the odometry has to bridge a GNSS outage of \SI{60}{m} with less than \SI{1.5}{m} longitudinal and \SI{2.15}{m} lateral error so that the waypoints stay reachable, and the map must neither miss nor misplace obstacles of \SI{10}{cm} so that the bicycle does not collide.
 From three comparison studies, eight candidate pipelines were narrowed down to four, which were evaluated on the EuRoC benchmark and on eleven own recordings of the bicycle against the LiDAR odometry DLIO and RTK-GNSS.
 Basalt was selected: it had the lowest local error (\SI{0.18}{m} per \SI{10}{m}), no failed run, and ran at twice real time on four CPU cores, while ORB-SLAM3, OKVIS2 and OpenVINS failed more often or were not real-time capable.
 Integrated as a ROS~2 node, it runs live at \SI{30}{Hz} in the bicycle's software stack.
-Its local accuracy (\SIrange{0.13}{0.27}{m} per \SI{10}{m}) meets the requirement of \SI{0.10}{m} only on open ground, and only after robust tuning and a calibration correction from the GNSS speed (\SIrange{0.08}{0.10}{m}); without GNSS its position error exceeds \SI{1.5}{m} after about \SI{60}{m}, half the distance that DLIO bridges.
-The main limits are the stereo calibration, which changed between and within recording days, and the short baseline of the camera; both had a larger effect than the choice of the pipeline or its parameters.
-The elevation map from the camera's stereo depth cannot replace the LiDAR map: it missed four times and invented almost a hundred times as much forbidden area as a LiDAR map built from every second scan.
-Replacing the LiDAR and the GPU computer by the camera and a low-cost ARM board would reduce the sensor and computing cost per bicycle by about \SI{82}{\percent} \tbd{cite price sources}, but the elevation map then needs another sensor or a camera with a larger baseline.
+A weighting of distant points, a calibration correction from the GNSS speed and robust tuning lowered its local error to \SI{0.12}{m}.
+In simulated GNSS outages on open ground its median error stays within both limits after \SI{60}{m}, while the 95th percentile of the lateral error exceeds its limit after \SI{50}{m}; DLIO bridges about twice the distance \tbd{Dani, OP-249}.
+The elevation map from stereo depth met the safety goals, with one exception each among 162 obstacles, in recordings with an intact stereo calibration.
+In recordings of the same day in which the calibration was off by one pixel it could not be judged, and it forbids too much free ground to be usable for the planner yet.
+The main limits of both tasks are the stereo calibration, which changed between and within recording days, and the short baseline of the camera; both had a larger effect than the choice of the pipeline or its parameters.
+Replacing the LiDAR and the GPU computer by the camera and a low-cost ARM board would reduce the sensor and computing cost per bicycle by about \SI{82}{\percent} \tbd{cite price sources}.
+With this camera the replacement is not yet complete; a check of the calibration at every start and a camera with a larger baseline are the next steps.

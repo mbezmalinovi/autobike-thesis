@@ -1,7 +1,11 @@
 \chapter{Constraints and Requirements}
 \label{ch:requirements}
 
-Requirements and solution architecture influence each other (twin peaks model~\cite{nuseibeh2001weaving}). We therefore define the system-level requirements solution-neutrally from the application before the literature review, so that they can discriminate between the candidates. The target values are preliminary (version~1) and are checked for realism after the literature review (version~2). Sensor-level requirements depend on the selected pipeline and are derived afterwards (\cref{ch:camera}).
+% Storyline v1.2 (30 Dec 2026): goals per task as in the final presentation; S1-S4 kept as the first version (sec:first-version).
+Requirements and solution architecture influence each other (twin peaks model~\cite{nuseibeh2001weaving}).
+We therefore derive the goals solution-neutrally from the application: from what the bicycle does with the pose and with the elevation map.
+A first version of the accuracy targets was written before the literature review and used to select the pipeline; it was replaced later and is documented in \cref{sec:first-version}.
+Sensor-level requirements depend on the selected pipeline and are derived afterwards (\cref{ch:camera}).
 
 \section{Constraints and Decision Variables}
 \begin{table}[htbp]
@@ -33,39 +37,100 @@ Because of the cost target, the solution was initially designed for a cheaper pr
   \item \textbf{Reuse:} The literature review already rates the candidates by their run time on ARM; the RK3588 analysis is kept in \cref{app:rk3588}.
 \end{itemize}
 
-\section{System-Level Requirements}
-The target values are derived from the components of the existing stack that use the pose~\cite{autobike2026report}: elevation map (\SI{0.1}{m} resolution, \SI{14}{m} $\times$ \SI{14}{m}, \SI{3}{Hz}), step detection (from \SI{0.05}{m}), waypoint navigation (\SI{1.5}{m} tolerance at intermediate waypoints, \SI{0.5}{m} at the final waypoint) and RTK-GNSS.
-In the team's configuration the elevation map fuses every LiDAR scan (\SI{10}{Hz}) but is published at \SI{3}{Hz}, the rate of the final report; the costmap input derived from it changes at the same \SI{3}{Hz}, and the Nav2 controller (Regulated Pure Pursuit) runs at \SI{20}{Hz}~\cite{autobike2026teamcode,autobike2026missingrates}.
+\section{Goals for the Two Tasks of the LiDAR}
+\label{sec:goals}
+The LiDAR has two tasks in the existing stack~\cite{autobike2026report}: it provides the pose through DLIO, and its points build the elevation map.
+The goals are derived from what the bicycle does with each of the two results, not from the accuracy of the LiDAR.
+
+\paragraph{Odometry.}
 RTK-GNSS does not correct the pose itself: the transform from \texttt{map} to \texttt{odom} is static, and a filter re-estimates the alignment between \texttt{odom} and the GNSS frame on every accepted fix and moves the upcoming waypoints accordingly; the goal that is currently being approached is not updated~\cite{autobike2026teamcode}.
-The pose used by the controller and the maps is therefore always the odometry; GNSS bounds its drift only through the waypoints, and only as well as the GNSS positions themselves, which in street canyons are missing or metres off for minutes (S4).
+The pose used by the controller and the maps is therefore always the odometry, and GNSS bounds its drift only through the waypoints.
+While GNSS is missing, the waypoints are not moved, and every error of the odometry shifts them against the real path by the same amount.
+A waypoint that has drifted off the path, for example into a wall, cannot be reached any more.
+The odometry therefore has to bridge a GNSS outage with an error small enough that the next waypoints stay reachable.
+% OP-249 (Dani): the outage length, its definition and the lateral limit come from the final presentation; no source in the repository yet.
+As the design case we take an outage of \SI{60}{m} \tbd{Dani, OP-249: source of the 60 m}.
+Along the path, an intermediate waypoint counts as reached within \SI{1.5}{m}~\cite{autobike2026report}, so a longitudinal error below \SI{1.5}{m} still brings the bicycle to the waypoint (O1).
+Across the path, the limit follows from how far a waypoint may move sideways before the bicycle can no longer reach it; we set it to \SI{2.15}{m} (O2) \tbd{Dani, OP-249: derivation}.
+
+\paragraph{Elevation map.}
+The elevation map tells the planner where the bicycle cannot ride.
+In the team's stack a cell is lethal when its step, the height range within its $3 \times 3$ neighborhood, reaches \SI{0.10}{m}, and the planner replans when a lethal cell lies on its path within \SI{6}{m} ahead~\cite{autobike2026teamcode}.
+The first purpose of the map is that the bicycle does not collide.
+This gives three goals, with the LiDAR map as the reference.
+M1: every step that is lethal in the LiDAR map is also lethal in the camera map, up to \SI{6}{m} ahead.
+% Marko: sources of the 0.30 m inflation, the 0.15 m footprint margin and the 0.83 m braking distance (final presentation); nav_stack_facts.md lists 0.8 m inflation and a body radius of 0.46 m.
+M2: the camera map places an obstacle at most \SI{0.45}{m} to the side of where the LiDAR map has it, the sum of the \SI{0.30}{m} that the planner keeps around lethal cells and the \SI{0.15}{m} by which the planning footprint is wider than the bicycle \tbd{Marko: sources}.
+M3: \SI{1}{m} ahead of the bicycle, the camera map places an obstacle at most \SI{0.17}{m} farther away than the LiDAR map: at the maximum speed of \SI{5}{km/h} the bicycle needs \SI{0.83}{m} to stop \tbd{Marko: source}, which leaves \SI{0.17}{m}.
+M3 is one-sided, because an obstacle drawn too near only makes the bicycle stop earlier.
+The area closer than \SI{1}{m} is not judged: an obstacle that the bicycle approaches has been seen before it gets there.
+
+The three goals describe safety only.
+A map can meet them and still be of no use to the planner if it also forbids free ground.
+We call such cells phantoms and report them without a goal of their own (\cref{sec:results-elevation}).
 
 \begin{table}[htbp]
 \centering\small
-\caption{System-level requirements. \tbd{} marks values still to be confirmed.}
+\caption{Goals for the two tasks of the LiDAR. O: odometry, M: elevation map, with the LiDAR map as the reference.}
+\label{tab:goals}
+\begin{tabularx}{\textwidth}{@{}P{0.7cm}P{3.0cm}P{4.4cm}L@{}}
+\toprule
+\textbf{ID} & \textbf{Goal} & \textbf{Target} & \textbf{Derivation} \\
+\midrule
+O1 & Longitudinal error & < \SI{1.5}{m} after \SI{60}{m} without GNSS & Tolerance at intermediate waypoints \\
+O2 & Lateral error & < \SI{2.15}{m} after \SI{60}{m} without GNSS & Waypoint stays reachable \\
+M1 & No obstacle missed & Every LiDAR-lethal step ($\geq$ \SI{0.10}{m}) lethal in the camera map, up to \SI{6}{m} & Lethal threshold and look-ahead of the planner \\
+M2 & Position sideways & $\leq$ \SI{0.45}{m} from the LiDAR map & Clearance around lethal cells plus footprint margin \\
+M3 & Position ahead & $\leq$ \SI{0.17}{m} farther than the LiDAR map, \SI{1}{m} ahead & Stopping distance at \SI{5}{km/h} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{System-Level Requirements}
+Besides the goals of the two tasks, the solution has to fit into the existing stack.
+The target values are derived from the components that use the pose~\cite{autobike2026report}: elevation map (\SI{0.1}{m} resolution, \SI{14}{m} $\times$ \SI{14}{m}, \SI{3}{Hz}), waypoint navigation and RTK-GNSS.
+In the team's configuration the elevation map fuses every LiDAR scan (\SI{10}{Hz}) but is published at \SI{3}{Hz}, the rate of the final report; the costmap input derived from it changes at the same \SI{3}{Hz}, and the Nav2 controller (Regulated Pure Pursuit) runs at \SI{20}{Hz}~\cite{autobike2026teamcode,autobike2026missingrates}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{System-level requirements. The numbering continues that of the first version of the accuracy targets (\cref{sec:first-version}). \tbd{} marks values still to be confirmed.}
 \label{tab:requirements}
 \begin{tabularx}{\textwidth}{@{}P{0.7cm}P{2.8cm}P{4.2cm}L@{}}
 \toprule
 \textbf{ID} & \textbf{Requirement} & \textbf{Target} & \textbf{Derivation} \\
 \midrule
-S1 & Local accuracy, horizontal & RPE$_{xy}$ < \SI{0.10}{m} per \SI{10}{m} & Cell size of the elevation map \\
-S2 & Local accuracy, vertical & RPE$_{z}$ < \SI{0.05}{m} per \SI{10}{m} & Smallest detected step \\
-S3 & Roll and pitch & < \SI{0.7}{\degree} & $\tan(0.7^\circ)\cdot\SI{4}{m}\approx\SI{0.05}{m}$ at the map center \\
-S4 & Drift during RTK outage & < \SI{1.5}{m} after \SI{350}{m} (v2) & Longest stretch without usable RTK in our recordings \SI{279}{m} (Clausiusstrasse: no solution, or float positions about \SI{10}{m} off); \SI{350}{m} covers it with \SI{25}{\percent} margin~\cite{autobike2026missingrates}; v1 (\SI{0.5}{m}) not realistic for VIO \\
 S5 & Pose rate & $\geq$ \SI{20}{Hz} & The team's controller (Regulated Pure Pursuit) reads the pose at \SI{20}{Hz}, the Nav2 default~\cite{nav2controllerserver,autobike2026teamcode}; at \SI{10}{Hz} every second control cycle would reuse a pose up to \SI{100}{ms} old, \SI{0.14}{m} at \SI{1.39}{m/s}. The optional DRA-MPPI mode of another team member's thesis runs at \SI{5}{Hz} and was not used in our recordings \\
 S6 & Latency & < \SI{72}{ms} & \SI{72}{ms} at \SI{1.39}{m/s} correspond to one map cell; independent of the pose rate \\
 S7 & Computational load (Jetson) & VIO $\leq$ 25\,\% CPU, reserve $\geq$ 30\,\%, RAM $\leq$ \SI{4}{GB} \tbd{confirm} & CPU overload with DLIO caused odometry drift~\cite{autobike2026presentation} \\
 S8 & Robustness & 0 undetected failures, $\leq$ 1 re-initialization per km & Detected failures are handled by the behaviour tree \\
-S9 & Comparison with DLIO & No target; gap is quantified & Whether VIO suffices is decided by S1--S4 \\
 S10 & Portability & CPU only, no mandatory CUDA, license without platform binding; $\leq$ \SI{50}{ms} per frame on Cortex-A76 & Cost and supply (\cref{sec:portability}); \SI{50}{ms} corresponds to S5 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Revisions.}
-% OP-176 (Marko, 7 Dec 2026), K200 (5 Dec 2026)
 S5 and S10 were tightened on 7~December, after the controller rate had been read from the team's code: from \SI{10}{Hz} to \SI{20}{Hz} and, following from it, from \SI{100}{ms} to \SI{50}{ms} per frame; the literature selection of \cref{ch:selection} used the original values.
-S1 to S3 are proxies derived from the cell size and the smallest step of the elevation map, not measured on a map: a slow drift shifts the robot-centric map as a whole, a common height drift cancels in the height difference of neighboring cells, and a constant tilt fakes a slope but no step.
-We therefore also tested the pose directly on the map (\cref{sec:results-map-pose}) and report S1 and S2 over the \SIrange{2}{4}{m} that the map looks ahead as well as over \SI{10}{m} (\cref{sec:results-localization}); S2 is reported but no longer treated as a target.
+
+\section{First Version of the Accuracy Targets}
+\label{sec:first-version}
+The goals of \cref{sec:goals} replace a first version of the accuracy targets, which we had derived before the literature review from the elevation map of the existing stack (\SI{0.1}{m} cells, steps detected from \SI{0.05}{m})~\cite{autobike2026report}.
+S1 demanded a horizontal RPE below \SI{0.10}{m} per \SI{10}{m}, the cell size of the map, and S2 a vertical RPE below \SI{0.05}{m} per \SI{10}{m}, the smallest detected step.
+S3 demanded roll and pitch errors below \SI{0.7}{\degree}, because $\tan(0.7^\circ)\cdot\SI{4}{m}\approx\SI{0.05}{m}$ at the map center.
+S4 demanded a drift below \SI{1.5}{m} after \SI{350}{m} without RTK, derived from the longest stretch without usable RTK in our recordings (\SI{279}{m} on Clausiusstrasse, with \SI{25}{\percent} margin)~\cite{autobike2026missingrates}.
+S9 was the gap to DLIO, quantified without a target.
+
+We revised them for two reasons.
+First, S1 to S3 are proxies derived from the cell size and the smallest step of the elevation map, not measured on a map: a slow drift shifts the robot-centric map as a whole, a common height drift cancels in the height difference of neighboring cells, and a constant tilt fakes a slope but no step.
+When we tested the pose directly on the map, the pose of the VIO was sufficient (\cref{sec:results-map-pose}).
+Second, S4 was missed by every odometry on the bicycle, DLIO included (\cref{app:first-requirements}); it describes the need for a position reference besides the odometry rather than a target that a VIO can reach.
+% OP-249 (Dani): how the 279 m without usable RTK relate to the 60 m design case of O1 and O2.
+The design case of O1 and O2 is a shorter outage \tbd{Dani, OP-249: 279 m and 60 m}.
+
+The goals of \cref{sec:goals} were formulated in December 2026 for the final presentation, after the results against the first version were known.
+The RPE over \SI{10}{m} remains the metric of the pipeline comparison and of the tuning (\cref{ch:selection,ch:evaluation}), where the \SI{0.10}{m} of S1 are still quoted as a reference value.
+The results against S1, S2 and S4 are documented in \cref{app:first-requirements}.
 
 \section{Evaluation Metrics}
 We use the absolute trajectory error (ATE) and the relative pose error (RPE) following Zhang and Scaramuzza~\cite{zhang2018tutorial}. For VIO, position and yaw are unobservable; trajectories are therefore aligned with four degrees of freedom. RTK-GNSS provides positions only; roll, pitch and height are evaluated against DLIO, recorded on the same runs.
+The RPE over \SI{10}{m} compares pipelines and configurations.
+The goals O1 and O2 are checked with the position error after a given distance without GNSS, split along and across the direction of travel (\cref{sec:results-localization}).
+The goals M1 to M3 are checked per obstacle of the LiDAR map that lies in the view of the camera (\cref{sec:results-elevation}).

@@ -107,6 +107,53 @@ The weighting was tested under a protocol written before the first result~\cite{
 All twelve best configurations weight every observation of a point, not only the left-right pair, and give full weight only to points nearer than about \SI{1.5}{m}, i.e.\ the weight falls roughly with the inverse depth.
 The results are reported in \cref{sec:results-complete}.
 
+\paragraph{Overview of all measures.}
+% Storyline v1.2 (Marko, 30 Dec 2026): everything we tried on the odometry in one table. Values from this chapter, ch5, ch7 and appendices D, E; nothing new measured. Dani to check (OP-249).
+\Cref{tab:tuning-overview} lists every measure we tried on the odometry with its effect.
+Three faults of the data chain had to be removed before any tuning, three measures lowered the error on held-out recordings, and all other changes were small, without effect or made the result worse.
+The rows were not all measured on the same recordings and at the same calibration; only the three measures of group~B build on each other and may be read as one chain from \SI{0.181}{m} to \SI{0.120}{m}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Everything tried on the odometry, with its effect. Unless stated otherwise: Basalt, error over \SI{10}{m} against DLIO, weighted over the eleven recordings (default \SI{0.181}{m}). Details in the sections given.}
+  \label{tab:tuning-overview}
+  \small
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{@{}p{0.34\linewidth}p{0.40\linewidth}p{0.20\linewidth}@{}}
+    \toprule
+    Measure & Effect & Details \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{A. Faults in the data chain, removed before tuning}} \\
+    Stereo pairs matched by time stamp instead of running number & trajectory was about \SI{35}{\percent} too small; removed & \cref{sec:tuning} \\
+    Patch for IMU dropouts of \SIrange{20}{40}{ms} & ORB-SLAM3 crashed on four of five city recordings; removed & \cref{sec:tuning} \\
+    Right principal point shifted by \SI{+0.9}{px} & error of both pipelines reduced by a factor of about three; fits only the recording it was estimated on & \cref{sec:tuning,sec:calib-sync} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{B. Lowered the error, confirmed on held-out recordings}} \\
+    Weighting of distant points & \SI{0.181}{m} $\rightarrow$ \SI{0.162}{m} (\SI{-10}{\percent}) & \cref{sec:results-complete} \\
+    Principal point per recording from the GNSS speed & \SI{0.162}{m} $\rightarrow$ \SI{0.131}{m} (\SI{-19}{\percent}) & \cref{sec:results-complete} \\
+    Robust tuning (mean over three camera--IMU offsets) & \SI{0.131}{m} $\rightarrow$ \SI{0.120}{m} (\SI{-8}{\percent}); \SIrange{0.12}{0.13}{m} expected on new recordings & \cref{sec:results-complete} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{C. Small or not transferable}} \\
+    Parameter search tuned on seven recordings & \SI{-18}{\percent} on the tuning recordings, \SI{-1}{\percent} on held-out Dübendorf & \cref{sec:results-complete} \\
+    Tuning at a single camera--IMU offset & \SI{-9}{\percent} on the tuning recordings, \SIrange{-1.5}{-2.5}{\percent} held-out & \cref{sec:results-complete} \\
+    Full weight for distant points in turns & \SI{0.114}{m} against \SI{0.111}{m} on Dübendorf & \cref{sec:results-complete} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{D. No effect}} \\
+    Unscaled accelerometer, Kalibr time offset of \SI{4.8}{ms}, landmark depth limited to \SI{20}{m} & \SI{0.185}{m}, \SI{0.180}{m}, \SI{0.188}{m} against \SI{0.181}{m} & \cref{sec:results-complete} \\
+    14 changes against the error in turns (gyroscope-predicted tracking, denser grid, lower corner threshold, full weight for distant points while turning) & none met the decision rule & \cref{sec:results-turns} \\
+    Gyroscope noise $\times 0.5$, $\times 3$, $\times 10$, bias random walk $\times 10$ & turns worse or unchanged & \cref{sec:results-turns} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{E. Made the result worse}} \\
+    Without the IMU (visual odometry) & \SI{0.41}{m}, 9 of 33 runs failed & \cref{sec:results-complete} \\
+    Landmark depth limited to \SI{10}{m} & \SI{0.265}{m} & \cref{sec:results-complete} \\
+    Raw images with our own Kalibr calibration & \SI{0.222}{m} & \cref{sec:results-complete} \\
+    Fourth pyramid level, histogram equalisation & worse (\SI{+48}{\percent} with four levels) & \cref{sec:results-turns} \\
+    Infrared dot projector at night & scale error, not detected by the pipeline & \cref{ch:camera,sec:results-robustness} \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
 \section{Basalt ROS~2 Node}
 \label{sec:basalt-node}
 
@@ -159,4 +206,4 @@ The map from the camera was built and evaluated offline from recordings.
 The depth comes either from semi-global matching on the host or from the stereo engine of the camera, which streams it at 400P with about \SI{15}{Hz} (\cref{ch:camera}).
 The depth pixels are thinned (every second pixel, \SI{5}{cm} voxels), transformed with the camera mounting and the pose, and fused in our port of the height update of the team's GPU elevation mapping~\cite{miki2022elevation} with the team's parameters, rebuilt every second from a window of \SI{3}{s}.
 On identical LiDAR clouds the port reproduces the team's implementation (\cref{par:cupy-oak}).
-For the comparison with the LiDAR map as the planner sees it, we also ported the team's cost computation, which marks a cell as lethal from its step, roughness and roll (\cref{par:best-map}).
+For the comparison with the LiDAR map as the planner sees it, we also ported the team's cost computation, which marks a cell as lethal from its step, roughness and roll (\cref{par:best-map}); the goals of \cref{sec:goals} are judged on the step criterion alone.
