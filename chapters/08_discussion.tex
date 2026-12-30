@@ -30,7 +30,7 @@ It first checks the goals and requirements one by one, then separates the causes
     S6 & latency $<$ \SI{72}{ms} & \SI{122}{ms} (p95) live; about \SI{52}{ms} projected after the pairing fix & \tbd{OP-92} \\
     S7 & $\leq$ \SI{25}{\percent} CPU, $\leq$ \SI{4}{GB} & \SI{22.6}{\percent}, \SI{92}{MB} & yes \\
     S8 & no undetected failures & 0 failures in 99 runs on 11 recordings, below 0.74 per km at \SI{95}{\percent} confidence & yes (offline) \\
-    S10 & CPU only, permissive licence, $\leq$ \SI{50}{ms} on Cortex-A76 & CPU only, BSD-3, 2.08$\times$ real time on four Orin cores & partly \tbd{ARM} \\
+    S10 & \chg{no NVIDIA-only software}, permissive licence, $\leq$ \SI{50}{ms} on Cortex-A76 & CPU only, BSD-3, 2.08$\times$ real time on four Orin cores & partly \tbd{ARM} \\
     \bottomrule
   \end{tabular}
   \end{adjustbox}

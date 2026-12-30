@@ -137,10 +137,7 @@ Kimera-VIO & -- & -- & results on 2 of 6 sequences, cannot initialize in motion 
 \label{sec:benchmark}
 Following the supervisor meeting, both ORB-SLAM3 and Basalt are tested before the final decision. The sequences MH\_01\_easy, MH\_03\_medium and V1\_02\_medium cover a sanity check, faster motion in the same scene and a different scene; all three are contained in~\cite{yang2026smfvo}. Accuracy is measured on an x86 reference machine (GPD) and on the Jetson AGX Orin; run time, CPU load and memory are only meaningful on the Jetson.
 Both pipelines ran in stereo-inertial mode with the configuration shipped with their source code, three runs per sequence; the setup, the tables and the initialization behavior are documented in \cref{app:euroc}.
-ORB-SLAM3 had the lower ATE on all three sequences on both platforms (Jetson: \SIrange{0.017}{0.040}{m} against \SIrange{0.045}{0.066}{m} for Basalt), while the RPE per \SI{10}{m} was similar, with differences of at most \SI{0.03}{m}.
-
-% TODO Marko: but in the final presentation we looked at the average tracking error not at the absolute tracking error?!
-
+ORB-SLAM3 had the lower ATE \chg{(the absolute trajectory error, the error of the whole trajectory after the fit, \cref{sec:metrics})} on all three sequences on both platforms (Jetson: \SIrange{0.017}{0.040}{m} against \SIrange{0.045}{0.066}{m} for Basalt), while the RPE per \SI{10}{m} was similar, with differences of at most \SI{0.03}{m}.
 
 Basalt needed \SIrange{8}{10}{ms} per frame on the Jetson against \SIrange{35}{39}{ms} for the tracking thread of ORB-SLAM3, and it provided poses from the start, whereas ORB-SLAM3 output its first pose only after up to \SI{17}{s} on the sequence that begins with a standstill.
 

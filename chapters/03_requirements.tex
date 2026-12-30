@@ -3,7 +3,7 @@
 
 % Storyline v1.2 (30 Dec 2026): goals per task as in the final presentation; S1-S4 kept as the first version (sec:first-version).
 Requirements and solution architecture influence each other (twin peaks model~\cite{nuseibeh2001weaving}).
-We therefore derive the goals solution-neutrally from the application: from what the bicycle does with the pose and with the elevation map.
+\chg{We therefore derive the goals solution-neutrally from the use case: from what the bicycle needs the pose and the elevation map for to operate safely.}
 A first version of the accuracy targets was written before the literature review and used to select the pipeline; it was replaced later and is documented in \cref{sec:first-version}.
 Sensor-level requirements depend on the selected pipeline and are derived afterwards (\cref{ch:camera}).
 
@@ -17,7 +17,7 @@ Sensor-level requirements depend on the selected pipeline and are derived afterw
 \textbf{Type} & \textbf{Element} & \textbf{Handling} \\
 \midrule
 Constraint & Development platform: existing NVIDIA Jetson AGX Orin 64\,GB & Keeps the LiDAR and DLIO as reference on the same runs and the existing elevation map; lowest integration risk within the time frame \\
-Constraint & Portability (S10): CPU only, no mandatory CUDA, license without platform binding & Enables a later migration to low-cost ARM hardware; see \cref{sec:portability} \\
+Constraint & Portability (S10): \chg{no NVIDIA-only software (CUDA), license without platform binding, computing load within the budget of a low-cost ARM board} & Enables a later migration to low-cost ARM hardware; see \cref{sec:portability} \\
 Constraint & Existing sensors: OAK-D Pro W PoE with integrated IMU, RTK-GNSS u-blox ZED-F9R & No additional hardware; RTK-GNSS also serves as ground truth \\
 Constraint & Software: open source, ROS~2 Humble, Linux & Integration into the team stack \\
 Constraint & Operating profile: max.\ \SI{5}{km/h}, urban sidewalks, outdoor & Final report~\cite{autobike2026report} \\
@@ -36,11 +36,17 @@ Because of the cost target, the solution was initially designed for a cheaper pr
   \item \textbf{Supply:} NVIDIA gives no availability guarantee for developer kits~\cite{nvidia2026faq}.
   \item \textbf{Reuse:} The literature review already rates the candidates by their run time on ARM; the RK3588 analysis is kept in \cref{app:rk3588}.
 \end{itemize}
+% Marko, 30 Dec 2026: 'CPU only' dropped as a requirement (a low-cost board has a GPU too); what remains is no NVIDIA-only software and the computing budget.
+\chgon
+Portability therefore means two things.
+The solution must not depend on software that exists only for NVIDIA hardware, such as CUDA or a license bound to the platform; a low-cost board has a GPU as well, but not this software.
+And the whole stack has to fit the computing budget of such a board, so the pipeline should use as little of it as possible.
+\chgoff
 
 \section{Goals for the Two Tasks of the LiDAR}
 \label{sec:goals}
 The LiDAR has two tasks in the existing stack~\cite{autobike2026report}: it provides the pose through DLIO, and its points build the elevation map.
-The goals are derived from what the bicycle does with each of the two results, not from the accuracy of the LiDAR.
+\chg{The goals are derived from the use case, from what the bicycle needs each of the two results for, not from the accuracy of the LiDAR.}
 
 \paragraph{Odometry.}
 RTK-GNSS does not correct the pose itself: the transform from \texttt{map} to \texttt{odom} is static, and a filter re-estimates the alignment between \texttt{odom} and the GNSS frame on every accepted fix and moves the upcoming waypoints accordingly; the goal that is currently being approached is not updated~\cite{autobike2026teamcode}.
@@ -59,17 +65,17 @@ In the team's stack a cell is lethal when its step, the height range within its 
 The first purpose of the map is that the bicycle does not collide.
 This gives three goals, with the LiDAR map as the reference.
 M1: every step that is lethal in the LiDAR map is also lethal in the camera map, up to \SI{6}{m} ahead.
-% Marko: sources of the 0.30 m inflation, the 0.15 m footprint margin and the 0.83 m braking distance (final presentation); nav_stack_facts.md lists 0.8 m inflation and a body radius of 0.46 m.
-M2: the camera map places an obstacle at most \SI{0.45}{m} to the side of where the LiDAR map has it, the sum of the \SI{0.30}{m} that the planner keeps around lethal cells and the \SI{0.15}{m} by which the planning footprint is wider than the bicycle \tbd{Marko: sources}.
+% Marko, 30 Dec: 'sources are in the team stack'. Not verified from the web chat (no access to the team's GitLab): docs/meetings/2026-12-16_final/nav_stack_facts.md lists 0.8 m inflation, a footprint half width of 0.40 m and a body radius of 0.46 m. Needed: file and parameter for 0.30 m, 0.15 m and 0.83 m.
+M2: the camera map places an obstacle at most \SI{0.45}{m} to the side of where the LiDAR map has it, the sum of the \SI{0.30}{m} that the planner keeps around lethal cells and the \SI{0.15}{m} by which the planning footprint is wider than the bicycle \tbd{Marko: file and parameter in the team code}.
 
 % TODO Marko: sources are in the team stack?!
 
-M3: \SI{1}{m} ahead of the bicycle, the camera map places an obstacle at most \SI{0.17}{m} farther away than the LiDAR map: at the maximum speed of \SI{5}{km/h} the bicycle needs \SI{0.83}{m} to stop \tbd{Marko: source}, which leaves \SI{0.17}{m}.
-
-% TODO Marko: goal one is to see it goal three is to not have an offset in long direction so even if we yould approach it with full speed and have to break we would still have a margin at 1m
-
-
+\chgon
+M1 asks that an obstacle is seen at all; M3 asks that it is not seen too far away.
+At \SI{1}{m} ahead of the bicycle, the camera map may place an obstacle at most \SI{0.17}{m} farther away than the LiDAR map.
+Even if the bicycle approaches at its maximum speed of \SI{5}{km/h} and has to brake, it stops within \SI{0.83}{m} \tbd{Marko: source}, so a margin of \SI{0.17}{m} remains at \SI{1}{m}.
 M3 is one-sided, because an obstacle drawn too near only makes the bicycle stop earlier.
+\chgoff
 The area closer than \SI{1}{m} is not judged: an obstacle that the bicycle approaches has been seen before it gets there.
 
 The three goals describe safety only.
@@ -93,34 +99,35 @@ M3 & Position ahead & $\leq$ \SI{0.17}{m} farther than the LiDAR map, \SI{1}{m} 
 \end{tabularx}
 \end{table}
 
-\section{System-Level Requirements}
-Besides the goals of the two tasks, the solution has to fit into the existing stack.
-The target values are derived from the components that use the pose~\cite{autobike2026report}: elevation map (\SI{0.1}{m} resolution, \SI{14}{m} $\times$ \SI{14}{m}, \SI{3}{Hz}), waypoint navigation and RTK-GNSS.
-In the team's configuration the elevation map fuses every LiDAR scan (\SI{10}{Hz}) but is published at \SI{3}{Hz}, the rate of the final report; the costmap input derived from it changes at the same \SI{3}{Hz}, and the Nav2 controller (Regulated Pure Pursuit) runs at \SI{20}{Hz}~\cite{autobike2026teamcode,autobike2026missingrates}.
+\section{Further Requirements}
+\label{sec:further-requirements}
+% Rewritten 30 Dec 2026 after Marko's comments: only what matters (pose rate, latency, computing load); robustness and portability in one sentence.
+\chgon
+Besides the goals of the two tasks, three requirements follow from the stack that uses the pose (\cref{tab:requirements}).
+The pose rate is the important one: the controller of the bicycle reads the pose 20 times per second.
+The latency is a rough bound: the pose should not be older than the time in which the bicycle crosses one cell of the elevation map.
+The computing load decides whether the stack fits a low-cost board (\cref{sec:portability}).
 
 \begin{table}[htbp]
-\centering\small
-\caption{System-level requirements. The numbering continues that of the first version of the accuracy targets (\cref{sec:first-version}). \tbd{} marks values still to be confirmed.}
+\centering\small\chgon
+\caption{Requirements from the stack that uses the pose. \tbd{} marks values still to be confirmed.}
 \label{tab:requirements}
-\begin{tabularx}{\textwidth}{@{}P{0.7cm}P{2.8cm}P{4.2cm}L@{}}
+\begin{tabularx}{\textwidth}{@{}P{0.7cm}P{2.6cm}P{4.4cm}L@{}}
 \toprule
 \textbf{ID} & \textbf{Requirement} & \textbf{Target} & \textbf{Derivation} \\
 \midrule
-S5 & Pose rate & $\geq$ \SI{20}{Hz} & The team's controller (Regulated Pure Pursuit) reads the pose at \SI{20}{Hz}, the Nav2 default~\cite{nav2controllerserver,autobike2026teamcode}; at \SI{10}{Hz} every second control cycle would reuse a pose up to \SI{100}{ms} old, \SI{0.14}{m} at \SI{1.39}{m/s}. The optional DRA-MPPI mode of another team member's thesis runs at \SI{5}{Hz} and was not used in our recordings \\
-S6 & Latency & < \SI{72}{ms} & \SI{72}{ms} at \SI{1.39}{m/s} correspond to one map cell; independent of the pose rate \\
-S7 & Computational load (Jetson) & VIO $\leq$ 25\,\% CPU, reserve $\geq$ 30\,\%, RAM $\leq$ \SI{4}{GB} \tbd{confirm} & CPU overload with DLIO caused odometry drift~\cite{autobike2026presentation} \\
-S8 & Robustness & 0 undetected failures, $\leq$ 1 re-initialization per km & Detected failures are handled by the behaviour tree \\
-S10 & Portability & CPU only, no mandatory CUDA, license without platform binding; $\leq$ \SI{50}{ms} per frame on Cortex-A76 & Cost and supply (\cref{sec:portability}); \SI{50}{ms} corresponds to S5 \\
+S5 & Pose rate & $\geq$ \SI{20}{Hz} & The team's controller (Regulated Pure Pursuit) reads the pose at \SI{20}{Hz}, the Nav2 default~\cite{nav2controllerserver,autobike2026teamcode} \\
+S6 & Latency & < \SI{72}{ms} & One cell of the elevation map (\SI{0.10}{m}) at \SI{1.39}{m/s} \\
+S7 & Computing load & Whole stack within the budget of a low-cost ARM board \tbd{Dani: 5.3 of 7 cores}; VIO $\leq$ 25\,\% of the Jetson's CPU, RAM $\leq$ \SI{4}{GB} \tbd{confirm} & \Cref{sec:portability}; CPU overload with DLIO caused odometry drift~\cite{autobike2026presentation} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-% TODO Marko: i think the text below doesnt fit in here noone knows about S5 and S10 yet and the text above is to generic to really tell something valuable... 
-S5 and S10 were tightened on 7~December, after the controller rate had been read from the team's code: from \SI{10}{Hz} to \SI{20}{Hz} and, following from it, from \SI{100}{ms} to \SI{50}{ms} per frame; the literature selection of \cref{ch:selection} used the original values.
-
-
-% TODO Marko: also here below. its really tirng to read this. like its not really relevant. what is relevant is basically the poserate. latency is just a ruff guess whtat we did rith the one cell map so it should be suficient small and then we have the computational load which we have as an goal defined in the final presentation and then robustness and protability is so trivial that you dont have to name it i guess. portalbility is also already kind of mentioned above 
-
+Two further properties are required without a table entry of their own.
+The odometry must not fail without this being detected, because detected failures are handled by the behavior tree (S8).
+And it must be portable in the sense of \cref{sec:portability}, with at most \SI{50}{ms} per frame on a Cortex-A76 core, the frame period that S5 demands (S10).
+The numbers S5 to S10 are kept from the first version of the requirements (\cref{sec:first-version}), because the later chapters refer to them.
+\chgoff
 
 \section{First Version of the Accuracy Targets}
 \label{sec:first-version}
@@ -138,18 +145,24 @@ Second, S4 was missed by every odometry on the bicycle, DLIO included (\cref{app
 The design case of O1 and O2 is a shorter outage \tbd{Dani, OP-249: 279 m and 60 m}.
 
 The goals of \cref{sec:goals} were formulated in December 2026 for the final presentation, after the results against the first version were known.
-The RPE over \SI{10}{m} remains the metric of the pipeline comparison and of the tuning (\cref{ch:selection,ch:evaluation}), where the \SI{0.10}{m} of S1 are still quoted as a reference value.
+\chg{The RPE over \SI{10}{m} remains the main metric of the pipeline comparison and of the tuning, next to the ATE (\cref{sec:metrics,ch:selection,ch:evaluation}); the \SI{0.10}{m} of S1 are still quoted there as a reference value.}
 The results against S1, S2 and S4 are documented in \cref{app:first-requirements}.
-
-
-% TODO Marko: i think we have a conflict here about the ATE look in the final presentation and propose the best way to solve it!
+\chg{Two requirements were also tightened on 7~December, after the controller rate had been read from the team's code: the pose rate from \SI{10}{Hz} to \SI{20}{Hz} and, following from it, the time per frame from \SI{100}{ms} to \SI{50}{ms}; the literature selection of \cref{ch:selection} used the original values.}
 
 \section{Evaluation Metrics}
-We use the absolute trajectory error (ATE) and the relative pose error (RPE) following Zhang and Scaramuzza~\cite{zhang2018tutorial}. For VIO, position and yaw are unobservable; trajectories are therefore aligned with four degrees of freedom.
+\label{sec:metrics}
+% Rewritten 30 Dec 2026 after Marko's comments. The final presentation calls the ATE 'average tracking error'; the standard name is absolute trajectory error, and the computation on the slide (RMSE after the fit) is the same.
+\chgon
+We use two standard metrics for a trajectory~\cite{zhang2018tutorial}.
+The absolute trajectory error (ATE) says how well the whole ride holds together: the estimated trajectory is fitted to the reference as a whole, and the ATE is the root mean square of the distances that remain between the two.
+The relative pose error (RPE) says how accurate the estimate is locally: it compares how far and in which direction the estimate and the reference move over a fixed distance, here \SI{10}{m}, wherever on the route that is.
+The RPE over \SI{10}{m} is the main metric to compare pipelines and configurations, and the ATE is the second one.
 
-% TODO Marko: explain this better
-
+The fit before the ATE is needed because a VIO has no absolute reference.
+From the IMU it knows where down is, but it knows neither where on the map it started nor in which compass direction it looked.
+The estimated trajectory is therefore shifted in three directions and turned about the vertical axis until it fits the reference best, which are four degrees of freedom.
+Roll, pitch and scale are not adjusted, so errors in them remain visible.
+\chgoff
 RTK-GNSS provides positions only; roll, pitch and height are evaluated against DLIO, recorded on the same runs.
-The RPE over \SI{10}{m} compares pipelines and configurations.
 The goals O1 and O2 are checked with the position error after a given distance without GNSS, split along and across the direction of travel (\cref{sec:results-localization}).
 The goals M1 to M3 are checked per obstacle of the LiDAR map that lies in the view of the camera (\cref{sec:results-elevation}).
