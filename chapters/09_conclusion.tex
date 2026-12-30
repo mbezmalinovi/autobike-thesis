@@ -1,0 +1,45 @@
+% Transferred from docs/drafts/ch9_conclusion_abstract.tex (26 Nov 2026). Complete-comparison numbers FINAL (OP-142, summary 26 Nov 13:01).
+\chapter{Conclusion and Outlook}
+\label{ch:conclusion}
+
+\section{Conclusion}
+This thesis asked whether the existing stereo camera of the autonomous bicycle can replace its LiDAR for localization, which stereo VIO pipeline is best suited, how close it comes to DLIO, and whether it can run on low-cost ARM hardware.
+Basalt is the best suited pipeline: in a comparison of four open-source pipelines on eleven own recordings it had the lowest local error, no failed run, the largest computing margin and a permissive licence (\cref{sec:results-complete}).
+It does not yet reach the accuracy of DLIO: its local error over \SI{10}{m} is \SI{0.13}{m} on the Dübendorf segments and \SI{0.27}{m} on the ETH recordings, against \SI{0.10}{m} required and about \SI{0.08}{m} for DLIO.
+With robust tuning and the principal point chosen from the GNSS speed, the median error meets the requirement on the open airfield by day (\SIrange{0.08}{0.10}{m}) but not in the city (\SIrange{0.18}{0.22}{m}), and without GNSS the position error exceeds \SI{1.5}{m} after \SIrange{58}{72}{m}, about half the distance that DLIO bridges (\cref{sec:results-localization}).
+It runs on four CPU cores at about twice real time, needs no GPU and has no platform-bound licence, so the portability requirement is met in principle \tbd{confirmation on an ARM board}.
+The answer to the research question is therefore: the camera can take over the localization functionally and at a fraction of the cost, but not yet with the local accuracy the elevation map requires on every type of route.
+The second task of the LiDAR, the elevation map, cannot be taken over by the stereo depth of this camera: in a pre-registered study the camera map missed four times and invented almost a hundred times as much forbidden area as a half-rate LiDAR map, also where the camera looks, and no filter closed the gap (\cref{sec:results-elevation}).
+
+The thesis also shows where the remaining gap comes from.
+Errors in the data chain, above all the stereo calibration, were larger than any difference between the pipelines: correcting the right principal point by a third of a pixel reduced the error by about a third, while extensive parameter tuning added only \SI{2}{\percent} (\cref{sec:tuning,sec:results-complete}).
+With a baseline of \SI{7.5}{cm} the camera resolves distant points with less than two pixels of disparity, so every residual calibration error appears directly as scale error (\cref{sec:disc-limits}).
+
+\section{Outlook}
+\paragraph{Calibration.}
+The common offset of about one pixel in both the factory and our own calibration suggests a systematic cause \tbd{OP-131}.
+A target-free check of the stereo calibration on the bicycle, and online calibration of the principal point where the estimator supports it, are the next steps with the largest expected gain.
+% K174
+The GNSS Doppler speed already provides such a check offline: choosing the principal point per recording so that the speeds match lowered the error by about a fifth (\cref{sec:results-complete}); estimating this correction online while driving with GNSS would remove the need for a recalibration per day.
+
+\paragraph{Camera.}
+This thesis deliberately evaluated the camera that is already on the bicycle.
+Its results nevertheless specify what a better sensor would have to provide, and they point to the stereo geometry rather than to the IMU as the first lever (\cref{sec:disc-limits}).
+An off-the-shelf camera with a larger baseline, such as the OAK-D~LR, would be the smallest step, because it uses the same software stack \tbd{OP-113}.
+The larger step is a dedicated stereo-inertial sensor head; designing, building and validating it is the scope of a thesis of its own, so only the design derived from our measurements is outlined in \cref{app:sensor-head}: two global-shutter modules on a stiff profile with a baseline of \SIrange{10}{20}{cm}, which raises the product of focal length and baseline from \SI{19}{px.m} to as much as \SI{67}{px.m}, and an IMU sampled on the same clock as the camera trigger.
+
+\paragraph{Heading and distance reference in turns.}
+In tight turns Basalt keeps the heading but loses distance (\cref{sec:results-turns}).
+The bike already measures what a downstream filter would need: the steering encoder follows the curvature of the driven path linearly (correlation \num{-0.997} in the turn test of 8 December)~\cite{autobike2026turntest}, and together with the wheel speed and the GNSS course over ground it could bound the distance and heading error in turns without a new sensor.
+
+\paragraph{Fusion with GNSS.}
+Pure odometry drifts in position and heading by principle~\cite{hesch2014consistency}.
+On the bicycle, the drift is bounded by the RTK-GNSS whenever it is available; fusing the VIO with GNSS loosely outside Basalt, or tightly as in OKVIS2-X~\cite{boche2025okvis2x}, is the natural extension for operation without the LiDAR \tbd{OP-121}.
+
+\paragraph{Low-cost hardware.}
+Moving the pipeline to an ARM board such as the RK3588 (\cref{app:rk3588}) would turn the cost argument of \cref{ch:introduction} into a measured result.
+
+\paragraph{Elevation map.}
+The elevation map needs either a better depth or another sensor.
+On the depth side, the first steps are a check of the stereo calibration at every start, since the rows of the rectified images were offset by about one pixel in some recordings and not in others, an online estimate of the disparity offset, and a camera with a larger baseline (\cref{sec:results-elevation}).
+Whether these are sufficient, or whether stereo depth has to be combined with other low-cost range sensors, remains open.

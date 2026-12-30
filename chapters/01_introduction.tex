@@ -1,0 +1,69 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Motivation}
+% Overleaf feedback Marko 25 Nov: expand the bike-sharing context, why per-unit cost matters (competitiveness, vandalism), operation in remote areas.
+The AutoBike is an autonomous bicycle developed in a focus project at ETH Zurich.
+It currently uses a Hesai JT128 LiDAR for two tasks: localization with Direct LiDAR-Inertial Odometry (DLIO)~\cite{chen2023dlio} and the elevation map in which curbs, steps and ramps are detected.
+LiDAR and onboard computer account for a large share of the additional hardware cost of about \SI{11500}{CHF} per vehicle~\cite{autobike2026presentation}.
+A stereo camera with an integrated IMU, the OAK-D Pro W PoE, is already mounted on the bicycle.
+
+\paragraph{Bike sharing and the rebalancing problem.}
+Bike-sharing systems went through several generations before they became successful, and each generation mainly added technology against theft and vandalism~\cite{fishman2016bikeshare}.
+Today their largest operating cost is rebalancing, i.e.\ moving bicycles from where trips end to where they start: it accounts for anywhere from \SI{30}{\percent} to over \SI{50}{\percent} of the operating costs~\cite{itdp2018bikeshare}.
+Autonomous bicycles that reposition themselves have been proposed as a new approach to this problem~\cite{sanchez2020autonomous}.
+An agent-based simulation of such a fleet concluded that the efficiency of an autonomous bicycle-sharing system could compensate for the additional cost of the autonomous bicycles~\cite{sanchez2022performance}.
+The AutoBike follows this idea: a bicycle that drives itself to the next user or back to a station removes the vans and the staff that rebalancing needs today.
+This matters most where manual rebalancing pays off least, in areas with few trips per bicycle away from dense city centers; autonomy could let operators offer shared bicycles there without a large supervising operation and so bring mobility to less densely populated areas \tbd{source for operator interest / pitch deck page}.
+
+\paragraph{Why the cost per vehicle matters.}
+Whether autonomy pays off is decided by the cost it adds to every single bicycle, because the fleet multiplies it.
+A shared bicycle is also parked unattended in public space: in Paris, 9,000 bicycles of the Vélib' system were damaged or stolen in one year, at about EUR~650 for a new bicycle and EUR~450 on average for a repair~\cite{citylab2013velib}.
+Exposed sensors raise the loss per incident accordingly; the LiDAR alone, at a list price of USD~1,260~\cite{aifitlab2026jt128}, costs more than such a complete shared bicycle.
+A vehicle that has to be competitive with conventional shared bicycles therefore needs sensors and a computer that are cheap, robust and not attractive to steal.
+
+\paragraph{Why vision.}
+The stereo camera is already on the bicycle, needs no moving parts and costs about half as much as the LiDAR, at a list price of USD~679~\cite{luxonis2026oakdproshop}.
+If it can take over the localization, the LiDAR can be removed, and the computing load of the remaining pipeline decides whether the expensive onboard computer can be replaced by a low-cost ARM board as well (\cref{sec:portability}, \cref{app:rk3588}).
+
+\section{Problem Statement and Research Question}
+To remove the LiDAR, the stereo camera has to take over its two tasks: localization, through stereo visual-inertial odometry (VIO), and the elevation map, through stereo depth.
+% Scope (Marko, Overleaf feedback 25 Nov): the odometry is the final scope; the elevation map is only a first outlook, not optimized. To confirm with Christian (open point).
+This thesis focuses on the localization.
+The elevation map from stereo depth is examined as an outlook: we test whether the camera's depth can replace the LiDAR map for the planner, without developing a new mapping method.
+
+\paragraph{Research question.} \emph{Can the existing stereo camera replace the LiDAR of the autonomous bicycle for localization? Specifically: which stereo VIO pipeline is best suited to replace DLIO, how close does it come to DLIO's accuracy, and can it run on low-cost ARM hardware?}
+
+\paragraph{Sub-questions.}
+\begin{enumerate}
+  \item Which constraints and decision variables apply to this thesis? (\cref{ch:requirements})
+  \item Which requirements follow from the application at system and sensor level? (\cref{ch:requirements,ch:camera})
+  \item Which pipeline best meets the localization requirements? (\cref{ch:selection})
+  \item Does the OAK-D Pro W PoE meet the sensor requirements of the selected pipeline, and where are its limits? (\cref{ch:camera,ch:implementation})
+  \item Is the accuracy sufficient compared with DLIO, and what limits it? (\cref{ch:evaluation,ch:discussion})
+\end{enumerate}
+
+\section{Contributions}
+% Draft 25 Nov (web chat) from the knowledge base; numbers are those already used in ch4-ch7.
+This thesis contributes:
+\begin{itemize}
+  \item a derivation of system- and sensor-level requirements for the localization of an autonomous shared bicycle, including portability to low-cost ARM hardware as a fixed requirement (\cref{ch:requirements,ch:camera});
+  \item a literature-based selection of stereo VIO pipelines from three comparison studies, with knock-out criteria for computing platform and licence, which narrows the field to ORB-SLAM3, Basalt and OKVIS2 (\cref{ch:selection});
+  \item a reproducible benchmark of ORB-SLAM3 and Basalt on EuRoC on an x86 reference computer and on the Jetson AGX Orin, with all build fixes documented (\cref{sec:benchmark,sec:build});
+  \item own recordings of the bicycle with LiDAR, camera, IMU and GNSS, and a fair comparison protocol with separate tuning and held-out recordings and DLIO as an independent reference, on which Basalt was selected (\cref{ch:evaluation,sec:reevaluation});
+  \item the identification of errors in the data chain that were larger than any difference between the pipelines: a stereo pairing offset, a crash of ORB-SLAM3 on IMU dropouts, and a stereo calibration error to which the scale reacts by \SIrange{6}{8}{\percent} per pixel (\cref{sec:tuning,sec:calib-sync});
+  \item a cross-validated tuning protocol showing which part of the error parameters can remove and which part only the calibration can (\cref{sec:tuning});
+  \item a ROS~2 node for Basalt integrated into the bicycle's stack, running live at \SI{30}{Hz} with a latency analysis of the whole chain (\cref{sec:basalt-node,sec:results-live-stack});
+  \item a pre-registered comparison of the elevation map from the camera's stereo depth with the LiDAR map as the planner sees it, including the dependence of the result on the state of the stereo calibration (\cref{sec:results-elevation});
+  \item an assessment of how far the camera hardware limits the accuracy, with the options for a replacement (\cref{ch:camera,ch:discussion}).
+\end{itemize}
+
+\section{Outline}
+\Cref{ch:background} introduces the AutoBike, the principles of visual-inertial and LiDAR-inertial odometry and the metrics used.
+\Cref{ch:requirements} derives the requirements S1--S10 from the application.
+\Cref{ch:selection} selects the candidate pipelines from the literature, benchmarks them on EuRoC and re-evaluates them on our own recordings.
+\Cref{ch:camera} checks the OAK-D Pro W PoE against the sensor-level requirements.
+\Cref{ch:implementation} describes the hardware, the integration, the calibration and the tuning on the bicycle.
+\Cref{ch:evaluation} reports the comparison of four pipelines, the localization results against the requirements, the live tests in the full stack and the elevation map from stereo depth.
+\Cref{ch:discussion} discusses whether the camera can replace the LiDAR and what limits the accuracy, and \cref{ch:conclusion} answers the research question and gives an outlook.
+The appendices document the details that the chapters summarize: the benchmark and the problems of the first choice, the calibration checks and parameter searches, the earlier comparisons, the elevation-map studies and the GNSS analysis.

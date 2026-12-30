@@ -1,0 +1,30 @@
+\chapter{Search Path of the Literature Review}
+\label{app:search}
+
+Each source is reachable via the start set, snowballing (forward or backward) or a targeted title search. The column \enquote{Check} names the citation relation that documents the path independently of the search engine.
+
+\begin{small}
+\begin{tabularx}{\textwidth}{@{}P{1.0cm}P{2.8cm}P{2.0cm}LP{2.8cm}@{}}
+\toprule
+\textbf{Ref.} & \textbf{Source} & \textbf{Path} & \textbf{Search} & \textbf{Check} \\
+\midrule
+\cite{wohlin2014snowballing} & Wohlin 2014 & Title search & \enquote{Guidelines for snowballing in systematic literature studies} & Method \\
+\cite{delmerico2018benchmark} & Delmerico 2018 & Start set & Task description & -- \\
+\cite{jeon2021jetson} & Jeon 2021 & Forward & \cite{delmerico2018benchmark} $\rightarrow$ cited by $\rightarrow$ \enquote{Jetson} & cites \cite{delmerico2018benchmark} \\
+\cite{cremona2022farming} & Cremona 2022 & Forward & \cite{delmerico2018benchmark} $\rightarrow$ cited by $\rightarrow$ \enquote{farming} & cites \cite{delmerico2018benchmark} \\
+\cite{yang2026smfvo} & Yang 2025 & Forward & \cite{usenko2020basalt} $\rightarrow$ cited by $\rightarrow$ \enquote{Raspberry Pi 5} & cites \cite{usenko2020basalt} \\
+\cite{geneva2020openvins} & OpenVINS & Start set, backward & References of \cite{yang2026smfvo} & \cite{yang2026smfvo} \\
+\cite{usenko2020basalt} & Basalt & Start set, backward & References of \cite{yang2026smfvo}, \cite{cremona2022farming} & \cite{yang2026smfvo} \\
+\cite{leutenegger2022okvis2} & OKVIS2 & Backward & References of \cite{yang2026smfvo} & \cite{yang2026smfvo} \\
+\cite{boche2025okvis2x} & OKVIS2-X & Forward & \cite{leutenegger2022okvis2} $\rightarrow$ cited by & cites \cite{leutenegger2022okvis2} \\
+\cite{campos2021orbslam3} & ORB-SLAM3 & Start set, backward & References of \cite{yang2026smfvo}, \cite{cremona2022farming} & \cite{yang2026smfvo} \\
+\cite{qin2019vinsfusion} & VINS-Fusion & Start set, backward & References of \cite{jeon2021jetson} & \cite{jeon2021jetson} \\
+\cite{rosinol2020kimera} & Kimera & Start set, backward & References of \cite{jeon2021jetson}, \cite{cremona2022farming} & \cite{jeon2021jetson} \\
+\cite{fan2024schurvins} & SchurVINS & Backward & References of \cite{yang2026smfvo} & \cite{yang2026smfvo} \\
+\cite{sun2018smsckf} & S-MSCKF & Backward & References of \cite{jeon2021jetson}, \cite{cremona2022farming} & \cite{jeon2021jetson} \\
+\cite{wu2017vinsonwheels} & VINS on Wheels & Title search & \enquote{VINS on wheels} & Justification AK1 \\
+\cite{teed2023dpvo}, \cite{lipson2024dpvslam} & DPVO, DPV-SLAM & Title search & \enquote{Deep Patch Visual Odometry / SLAM} & Justification AK2 \\
+\cite{gallego2022event} & Event-based vision & Title search & \enquote{Event-based Vision: A Survey} & Justification AK3 \\
+\bottomrule
+\end{tabularx}
+\end{small}

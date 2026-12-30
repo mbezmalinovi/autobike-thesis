@@ -1,0 +1,190 @@
+\chapter{Selection of the VIO Pipeline}
+\label{ch:selection}
+
+\section{Method}
+The literature review follows the snowballing procedure of Wohlin~\cite{wohlin2014snowballing}: starting from a set of relevant publications, the search proceeds iteratively backward (reference lists) and forward (citing publications). This suits the field, whose terminology is inconsistent (\enquote{visual-inertial odometry}, \enquote{visual-inertial estimation}, \enquote{VINS}). The start set is the benchmark by Delmerico and Scaramuzza~\cite{delmerico2018benchmark} and the framework publications of OpenVINS, Basalt, VINS-Fusion, ORB-SLAM3 and Kimera. The forward search yielded three comparison studies, each covering one requirement: embedded ARM platforms~\cite{jeon2021jetson}, a ground vehicle outdoors~\cite{cremona2022farming} and run time on a pure ARM CPU~\cite{yang2026smfvo}. The frameworks evaluated there form the candidate set. The search path of every source is documented in \cref{app:search}; cut-off date is 9~November 2026.
+
+\section{Inclusion and Exclusion Criteria}
+\paragraph{Inclusion.} E1 peer-reviewed publication 2015--2026 (preprints only if they provide measurements missing in the peer-reviewed literature, marked as such); E2 stereo camera and IMU supported; E3 quantitative evaluation against ground truth (at least ATE); E4 public source code; E5 (comparison studies only) evaluation on embedded ARM hardware or on an outdoor ground vehicle.
+
+\paragraph{Exclusion.}
+\begin{itemize}
+  \item \textbf{AK1 Monocular methods.} With a single camera, metric scale becomes unobservable under constant local acceleration, e.g.\ straight driving at constant speed or on circular arcs, which is typical for ground vehicles~\cite{wu2017vinsonwheels}. Monocular VIO also needs an initial motion and cannot start from standstill~\cite{qin2018vinsmono}. Jeon et al.\ report lower translation errors and higher robustness to rotation for stereo VIO, provided the computing power suffices~\cite{jeon2021jetson}.
+  \item \textbf{AK2 Learning-based end-to-end methods requiring a GPU.} DROID-SLAM needs \SI{8.7}{GB} of GPU memory and DPVO 2.5 to \SI{4.9}{GB} on an RTX~3090~\cite{teed2023dpvo}; such methods require a high-end GPU for real time~\cite{lipson2024dpvslam}. They violate S10; DPVO and DPV-SLAM are moreover monocular.
+  \item \textbf{AK3 Methods for event cameras.} Event cameras report per-pixel brightness changes instead of frames~\cite{gallego2022event}. They would require a fundamentally different sensor, produce hardly any events when the bicycle stands still, deliver no frames for marker-based docking, and are not covered by the comparison studies.
+  \item \textbf{AK4 LiDAR-based methods.} Serve as reference only (DLIO~\cite{chen2023dlio}).
+  \item \textbf{AK5 No full-text access.} No source had to be excluded for this reason.
+\end{itemize}
+
+\section{Candidates}
+All stereo VIO frameworks evaluated in at least one of the three studies and fulfilling E2 and E4 form the candidate set. A framework does not need to appear in several studies, since the studies cover different requirements and years; newer methods such as OKVIS2 and SchurVINS could not be part of the older studies.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Candidate set.}
+\label{tab:candidates}
+\begin{tabularx}{\textwidth}{@{}P{1.8cm}P{2.4cm}LP{2.0cm}P{1.5cm}@{}}
+\toprule
+\textbf{Candidate} & \textbf{Approach} & \textbf{Key idea} & \textbf{Publication} & \textbf{Evaluated in} \\
+\midrule
+OpenVINS & Filter (MSCKF) & Sliding-window MSCKF, online calibration of extrinsics and time offset & \cite{geneva2020openvins} & \cite{yang2026smfvo} \\
+Basalt & Optimization (fixed-lag) & KLT front end, fixed-lag smoothing, non-linear factor recovery & \cite{usenko2020basalt} & \cite{cremona2022farming,yang2026smfvo} \\
+OKVIS2 & Optimization (keyframe factor graph) & Bounded real-time factor graph with loop closure & \cite{leutenegger2022okvis2,boche2025okvis2x} & \cite{yang2026smfvo} \\
+ORB-SLAM3 & Optimization (VI-SLAM) & ORB features, MAP IMU initialization, local visual-inertial BA, multi-map & \cite{campos2021orbslam3} & \cite{cremona2022farming,yang2026smfvo} \\
+VINS-Fusion & Optimization (sliding window) & Factor graph for several sensor setups & \cite{qin2019vinsfusion} & \cite{jeon2021jetson,cremona2022farming,yang2026smfvo} \\
+Kimera-VIO & Optimization (GTSAM) & KLT front end, GTSAM smoother & \cite{rosinol2020kimera} & \cite{jeon2021jetson,cremona2022farming} \\
+SchurVINS & Filter (EKF) & Schur-complement decomposition of the residual model & \cite{fan2024schurvins} & \cite{yang2026smfvo} \\
+S-MSCKF & Filter (MSCKF) & Stereo MSCKF with observability-constrained EKF & \cite{sun2018smsckf} & \cite{jeon2021jetson,cremona2022farming} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Comparison Studies}
+\paragraph{Jeon et al.~\cite{jeon2021jetson}} compare nine VO/VIO configurations on Jetson TX2, Xavier NX and AGX Xavier. Stereo VIO outperforms monocular VIO as long as the computing power suffices; in the rotation-dominated sequence \emph{rotation\_normal}, monocular methods diverge by several meters while stereo VIO follows the reference. On the TX2 the accuracy advantage reverses because of the processing time per frame, and VINS-Fusion did not run in its CPU version.
+
+\paragraph{Cremona et al.~\cite{cremona2022farming}} evaluate eleven VIO systems on the Rosario dataset~\cite{pire2019rosario}: a wheeled robot in a soybean field with RTK-GNSS ground truth. The conditions are the most demanding of the three studies and at the same time closest to the bicycle: vibration on uneven ground (strong enough to saturate the accelerometer), outdoor lighting, repetitive texture and long runs. ORB-SLAM3 achieved the lowest errors (ATE 0.86--\SI{2.74}{m}) and completed all sequences; Basalt was robust but less accurate (7.9--\SI{22.5}{m}); OKVIS (the predecessor of OKVIS2) reached 6.5--\SI{15.9}{m} and occasionally failed on one sequence; VINS-Fusion occasionally failed on one sequence (3.7--\SI{24.1}{m}); Kimera failed to initialize when sequences started in motion and delivered results on only two of six sequences; OpenVINS was not part of this study.
+
+\paragraph{Yang et al.~\cite{yang2026smfvo}} measure six candidates on a Raspberry Pi~5, whose four Cortex-A76 cores at \SI{2.4}{GHz}~\cite{upton2023rpi5} match the performance cores of the RK3588~\cite{cnx2021rk3588}. It is the only source with run times of the candidates on the target CPU architecture. Limitations: non-peer-reviewed preprint; run time not uniformly defined; ATE alignment and camera configuration of the VIO runs not stated; loop closure disabled only for VO.
+
+\begin{table}[htbp]
+\centering\small
+\caption{VIO results on the Raspberry Pi~5 from~\cite{yang2026smfvo}, Tables~I and III (EuRoC mean over ten sequences without V2\_03; TUM VI room sequences).}
+\label{tab:yang}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Method} & \textbf{EuRoC ATE [m]} & \textbf{EuRoC [ms/frame]} & \textbf{TUM VI ATE [m]} & \textbf{TUM VI [ms/frame]} \\
+\midrule
+OKVIS2 & 0.063 & 128.6 & 0.067 & 91.1 \\
+Basalt & 0.068 & 20.0 & 0.095 & 19.3 \\
+SchurVINS & 0.086 & 10.3 & -- & -- \\
+ORB-SLAM3 & 0.121 & 65.5 & 0.044 & 72.6 \\
+OpenVINS & 0.144 & 50.2 & 0.081 & 43.1 \\
+VINS-Fusion & 0.213 & 51.5 & -- & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Knock-out Criteria and Decision Rule}
+Six knock-out criteria reduce the eight candidates to six: KO1 stereo and IMU, KO2 open license, KO3 ROS~2, KO4 ARM64, KO5 maintenance within twelve months, KO6 no mandatory CUDA. SchurVINS fails KO5, S-MSCKF fails KO3.
+
+\paragraph{Licences for commercial use.}
+% OP-119, docs/drafts/op119_licences.md; Christian 24 Nov (point 8)
+KO2 only asks for an open licence; for a product that is sold, the type of licence matters as well.
+Permissive licences (BSD, MIT, Apache-2.0) allow use in closed software if the copyright notice is kept, whereas GPL-3.0 requires that a distributed derived program is published under the same licence, which excludes closed commercial use without a separate licence from the authors.
+\Cref{tab:licences} lists the licences of the candidates and of the open-source packages the bicycle's stack builds on~\cite{repolicences2026,rosindex2026nav2licences}.
+Basalt, OKVIS2 and Kimera-VIO are permissive, ORB-SLAM3, VINS-Fusion and OpenVINS are GPL-3.0; the licence therefore excludes three of the candidates for a closed product, but it does not single out Basalt.
+The packages of the remaining stack are permissive, with the exception of Nav2's AMCL localization (LGPL-2.1), which matters only if AMCL is used; the bicycle localizes with DLIO (\cref{sec:autobike}).
+% open: read the licence field of every package.xml of the team's own packages (Hesai, u-blox and motor drivers, own nodes) in auto_bike
+\tbd{licences of the team's own packages}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Licences of the candidate pipelines and of the open-source packages of the bicycle's stack~\cite{repolicences2026,rosindex2026nav2licences}.}
+  \label{tab:licences}
+  \small
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{lll}
+    \toprule
+    Package & Licence & Closed commercial use \\
+    \midrule
+    Basalt (selected) & BSD-3-Clause & yes \\
+    OKVIS2 & BSD-3-Clause & yes \\
+    Kimera-VIO & BSD-2-Clause & yes \\
+    ORB-SLAM3 & GPL-3.0 & no \\
+    VINS-Fusion & GPL-3.0 & no \\
+    OpenVINS & GPL-3.0 & no \\
+    \midrule
+    DLIO (current localization) & MIT & yes \\
+    depthai-ros (camera driver) & MIT & yes \\
+    Nav2 & Apache-2.0 (AMCL: LGPL-2.1) & yes \\
+    grid\_map, elevation\_mapping & BSD-3-Clause & yes \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\paragraph{Decision rule (fixed before the evaluation).} The six candidates compete in three disciplines, one per study: accuracy on ARM~\cite{yang2026smfvo}, run time on ARM~\cite{yang2026smfvo} and accuracy on an outdoor ground vehicle~\cite{cremona2022farming}. The best candidate of each discipline enters the shortlist. Beforehand, a candidate is removed if it repeatedly failed in a study under conditions that also apply to the bicycle; failures on weaker hardware or in sequences where almost all methods fail are not counted.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Evaluation according to the decision rule.}
+\label{tab:shortlist}
+\begin{tabularx}{\textwidth}{@{}P{1.9cm}P{1.6cm}P{1.6cm}P{3.2cm}L@{}}
+\toprule
+\textbf{Method} & \textbf{ATE ARM} & \textbf{Run time ARM} & \textbf{Ground vehicle} & \textbf{Result} \\
+\midrule
+OKVIS2 & \textbf{0.063 m} & 128.6 ms & OKVIS (version 1): 6.5--15.9 m, occasional failure & Shortlist (accuracy); not pursued because of S10 \\
+Basalt & 0.068 m & \textbf{20.0 ms} & robust, 7.9--22.5 m & Shortlist (run time) \\
+ORB-SLAM3 & 0.121 m & 65.5 ms & \textbf{best, 0.86--2.74 m} & Shortlist (ground vehicle) \\
+OpenVINS & 0.144 m & 50.2 ms & not evaluated & Reserve \\
+VINS-Fusion & 0.213 m & 51.5 ms & 3.7--24.1 m, occasional failure & Not shortlisted (least accurate on ARM, best in no discipline) \\
+Kimera-VIO & -- & -- & results on 2 of 6 sequences, cannot initialize in motion & Removed \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{cuVSLAM.} On the Jetson, NVIDIA's cuVSLAM is an obvious alternative (about \SI{1.8}{ms} tracking time on the AGX Orin~\cite{cuvslam2025}). It is not part of the comparison studies and violates S10 twice: it requires CUDA, and the NVIDIA Community License restricts its use to systems with NVIDIA GPUs or CPUs~\cite{cuvslamrepo}.
+
+\section{Favorite and Fallback}
+\paragraph{ORB-SLAM3 (favorite).} It is the only shortlisted method evaluated on an outdoor ground vehicle with vibration and RTK reference, where it achieved the lowest errors and completed all sequences~\cite{cremona2022farming}. With \SI{65.5}{ms} per frame on a Cortex-A76 it met S10 as defined at the time of the selection (\SI{100}{ms})~\cite{yang2026smfvo}. Risks: IMU initialization under slow motion without roll/pitch excitation~\cite{campos2021orbslam3}; ROS~2 wrapper must be adapted; a new map is started after prolonged tracking loss.
+
+\paragraph{Basalt (fallback).} Also completed all sequences in~\cite{cremona2022farming} and is by far the fastest on ARM, hence the best candidate for a later low-cost platform. Its large field ATE is a global error that RTK corrects during operation; local accuracy (S1--S3) is measured in this thesis.
+
+\paragraph{OKVIS2 (not pursued).} Most accurate on ARM, but with \SI{128.6}{ms} per frame on a Cortex-A76 it achieves fewer than 8~frames per second and violates S10; it was not evaluated on a ground vehicle.
+
+\section{Benchmark Tests on EuRoC}
+\label{sec:benchmark}
+Following the supervisor meeting, both ORB-SLAM3 and Basalt are tested before the final decision. The sequences MH\_01\_easy, MH\_03\_medium and V1\_02\_medium cover a sanity check, faster motion in the same scene and a different scene; all three are contained in~\cite{yang2026smfvo}. Accuracy is measured on an x86 reference machine (GPD) and on the Jetson AGX Orin; run time, CPU load and memory are only meaningful on the Jetson.
+Both pipelines ran in stereo-inertial mode with the configuration shipped with their source code, three runs per sequence; the setup, the tables and the initialization behavior are documented in \cref{app:euroc}.
+ORB-SLAM3 had the lower ATE on all three sequences on both platforms (Jetson: \SIrange{0.017}{0.040}{m} against \SIrange{0.045}{0.066}{m} for Basalt), while the RPE per \SI{10}{m} was similar, with differences of at most \SI{0.03}{m}.
+Basalt needed \SIrange{8}{10}{ms} per frame on the Jetson against \SIrange{35}{39}{ms} for the tracking thread of ORB-SLAM3, and it provided poses from the start, whereas ORB-SLAM3 output its first pose only after up to \SI{17}{s} on the sequence that begins with a standstill.
+
+\paragraph{Decision after the benchmark.}
+ORB-SLAM3 was chosen as the localization method for the bicycle, with Basalt as the fallback, because of its lower ATE and because its CPU load and memory use were within S7.
+The measurements also showed the two risks that the runs on the bicycle had to check: the initialization from standstill, and a tracking time on the Jetson that exceeds the frame period at \SI{30}{fps}.
+This decision was revised after the tests on recordings of the bicycle, and Basalt was chosen (\cref{sec:reevaluation}).
+
+\section{Re-evaluation on Own Data}
+\label{sec:reevaluation}
+
+The selection in \cref{sec:benchmark} rested on the literature and on EuRoC, and it favoured ORB-SLAM3~\cite{campos2021orbslam3}.
+When ORB-SLAM3 was run on recordings of the OAK-D Pro W on the bicycle, a series of problems appeared that neither the comparison studies nor EuRoC had shown.
+This section summarizes them and explains why the final choice became Basalt~\cite{usenko2020basalt}; the cause found for each problem is documented in \cref{sec:orbslam3-problems}.
+
+\paragraph{Problems found with ORB-SLAM3.}
+% K50-K110, details in the appendix
+On the camera stream ORB-SLAM3 needed \SI{38.8}{ms} per frame, above the frame period of \SI{33.3}{ms}, and \SIrange{39}{43}{ms} on four cores.
+In the full stack its wrapper processed only \numrange{5.6}{12} of 30 frames per second, and two of seven live runs diverged.
+Its IMU fusion produced bursts of the estimated speed unless the IMU noise was raised by a factor of ten, and its stepwise IMU initialization moved the online pose by up to \SI{138}{m} in a single frame, so that a usable odometry started only \SIrange{22}{32}{s} after the first image.
+It crashed on gaps in the IMU stream in four of five city recordings before we patched three code paths.
+Basalt showed none of these problems except an assertion on non-monotonic IMU stamps, which sorting the stamps fixed.
+
+\paragraph{Problems that were not ORB-SLAM3's.}
+\label{sec:data-problems}
+Two errors in our own data preparation first looked like weaknesses of the estimators and affected both.
+% K97
+The export script paired left and right images by frame index; when one camera had dropped frames the pairs were offset by up to four frames (\SI{133}{ms}), which looks like wrong disparity while moving.
+% K98, K101, K107
+A sub-pixel calibration error of the right camera of the second OAK-D (horizontal \SI{0.9}{px}) produced a common scale error of about \SI{8}{\percent}; with a stereo baseline of \SI{7.5}{cm} a point at \SI{10}{m} has a disparity of only \SI{1.9}{px}.
+Both were found only after a fair comparison with identical data, calibration and evaluation for both pipelines (\cref{sec:fair-comparison}).
+
+\subsection{Result of the Fair Comparison}
+\label{sec:fair-comparison}
+
+% K110, K107
+Tuned on two recordings and tested on five held-out recordings, ORB-SLAM3 was more accurate on four of five recordings (ATE \SIrange{1.94}{2.14}{m} against \SIrange{2.4}{5.1}{m} for Basalt), but drifted or diverged on the fifth with every configuration (\SIrange{11}{266}{m}, Basalt \SIrange{2.4}{3.1}{m}).
+Over all five, Basalt reached \SI{3.10}{m} mean ATE and had no failure in 126 runs.
+The tuning winners of both pipelines did not transfer to the held-out recordings; Basalt's default configuration was as good as its best tuned variant.
+Because a single divergence is unacceptable for a controller and ORB-SLAM3 also misses the real-time and resource requirements, the team chose Basalt on 21 November 2026.
+Neither pipeline meets S1, S2 and S4 yet (\cref{ch:discussion}).
+
+\subsection{Lessons for the Selection Procedure}
+\label{sec:selection-lessons}
+
+The literature and EuRoC ranked ORB-SLAM3 first, and the decision changed only after about two weeks of work on our own recordings.
+Three lessons follow for the selection of a VIO pipeline for a new platform.
+First, public benchmarks do not exercise the failure modes that dominated here: a consumer-grade IMU with a large accelerometer bias, dropouts and unsorted stamps, a short stereo baseline, a static start, and a loaded computer shared with other software.
+Second, the time to integrate and debug a pipeline is part of its cost; for ORB-SLAM3 it included a gravity alignment, a jump guard, three crash fixes and an IMU noise study before a fair accuracy comparison was even possible, whereas Basalt ran with its default configuration.
+Third, a comparison is only fair with identical data preparation, calibration and evaluation, and with held-out test data: two data errors and non-transferable tuning would otherwise have decided the choice.
+We therefore recommend running at least two candidates on own recordings from the target sensor early, before investing in the integration of one of them.

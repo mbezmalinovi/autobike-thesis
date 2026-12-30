@@ -1,0 +1,87 @@
+\chapter{GNSS as Correction Source}
+\label{sec:results-gnss}
+% K208, K210, K209, K211; OP-170, OP-173, OP-175
+In the team's stack, GNSS does not correct the pose that the controller and the maps use: the transform from \texttt{map} to \texttt{odom} is static, and a filter node only estimates the transform from the odometry frame to a local east-north-up frame to convert the latitude and longitude of the route into goals in the odometry frame~\cite{autobike2026teamcode,autobike2026gnsshandling}.
+The receiver is a u-blox ZED-F9R at \SI{10}{Hz} with RTK corrections from swipos; the position message marks RTK fixed with status~2 but uses status~1 both for RTK float and for differential corrections without a carrier solution~\cite{autobike2026gnsshandling}.
+The filter's state is the transform (three translations and the yaw); it starts after \SI{0.3}{m} of motion with the heading from that single short displacement, gives float fixes a fixed standard deviation of \SI{1.2}{m}, rejects fixes with a squared Mahalanobis distance above \num{12.84} except RTK fixed, and has no reset~\cite{autobike2026gnsshandling}.
+A new list of waypoints replaces only the waypoints after the current goal, and the GNSS software is off by default~\cite{autobike2026gnsshandling}.
+
+\paragraph{GNSS quality per recording.}
+We compare every GNSS position with the DLIO track, aligned rigidly to the RTK positions per \SI{150}{m} of path, because a single alignment over a \SIrange{500}{600}{m} drive shows the drift of DLIO rather than errors of the GNSS (fit residual \SI{3.1}{m} on Dübendorf segment~3, \SI{0.2}{\percent} of the positions off by more than \SI{1}{m} per piece against \SI{96}{\percent} with one fit)~\cite{autobike2026missingrates}.
+The distance to DLIO is an upper bound of the GNSS error, since it still contains the drift of DLIO within a piece.
+\Cref{tab:gnss-quality} separates the city recordings from the open ones.
+On \texttt{clausius} and \texttt{polybahn\_sph} the receiver had no RTK solution for a third to almost half of the time, and the float solution was metres off for long stretches; on the open recordings at most \SI{7}{\percent} of the positions are further than \SI{1}{m} from DLIO.
+The longest stretch without a usable position, either no RTK solution or a float solution inconsistent with DLIO, was \SI{279}{m} on \texttt{clausius} and \SI{192}{m} on \texttt{polybahn\_sph}~\cite{autobike2026missingrates}.
+The receiver's own standard deviation does not reveal these errors: it stayed below \SI{0.4}{m} (median) while the float positions on \texttt{clausius} were \SI{3.8}{m} off (median).
+Against Basalt, aligned in the same way, the open recordings show more positions above \SI{1}{m} on some drives (\SI{25}{\percent} on \texttt{polyterrasse\_voll}, \SI{19}{\percent} on Dübendorf segment~4) while DLIO stays low there; this is drift of Basalt within a piece, not of the GNSS.
+
+\begin{table}[htbp]
+  \centering
+  \caption{GNSS per recording: share of positions without RTK solution, median of the receiver's own horizontal standard deviation, and horizontal distance of the RTK positions (float or fixed) to the DLIO and Basalt tracks, each aligned per \SI{150}{m} of path; longest gap without RTK solution~\cite{autobike2026missingrates}.}
+  \label{tab:gnss-quality}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{lSSSSSS}
+    \toprule
+    Recording & {No RTK [\%]} & {$\sigma_\text{rx}$ [m]} & {DLIO median [m]} & {DLIO $>$\SI{1}{m} [\%]} & {Basalt $>$\SI{1}{m} [\%]} & {Longest gap [m]} \\
+    \midrule
+    \texttt{clausius}              & 43.2 & 0.360 & 3.811 & 70.2 & 71.8 & 39.6 \\
+    \texttt{polybahn\_sph}          & 33.7 & 0.159 & 0.175 & 27.4 & 27.4 & 62.0 \\
+    \texttt{velostreifen\_haldenegg} & 12.3 & 0.205 & 0.613 & 10.6 & 51.3 & 2.3 \\
+    \texttt{gehsteg\_lee}           & 6.6  & 0.258 & 0.431 & 3.2  & 3.9  & 1.9 \\
+    \midrule
+    \texttt{polyterrasse\_voll}     & 3.5  & 0.111 & 0.177 & 6.7  & 25.4 & 2.0 \\
+    \texttt{night\_rtk}             & 1.0  & 0.020 & 0.221 & 0.9  & 0.4  & 1.4 \\
+    Dübendorf 1                     & 0.5  & 0.013 & 0.255 & 4.1  & 13.9 & 1.7 \\
+    Dübendorf 2                     & 5.6  & 0.064 & 0.339 & 3.5  & 0.4  & 1.7 \\
+    Dübendorf 3                     & 0.1  & 0.033 & 0.231 & 0.2  & 0.0  & 0.4 \\
+    Dübendorf 4                     & 0.9  & 0.011 & 0.168 & 0.0  & 19.0 & 3.0 \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\paragraph{The team's filter on our recordings.}
+We re-implemented the filter offline with the parameters of the team's code and replayed the recorded fixes with DLIO and with Basalt as odometry~\cite{autobike2026gnssgate}.
+On \texttt{clausius} with DLIO it accepted 761 of the 1847 fixes that are inconsistent with DLIO, up to \SI{13}{m} off, and its estimate of the bicycle's position was \SI{3.9}{m} off (median, maximum \SI{9.1}{m}); with Basalt the maximum was \SI{13.7}{m}~\cite{autobike2026gnssgate}.
+On the open \texttt{polyterrasse\_voll} it worked with DLIO (at most \SI{0.83}{m}) but not with Basalt: Basalt moves by about \SI{0.6}{m} while standing in its first seconds, the \SI{0.3}{m} start condition triggers on this apparent motion, the heading starts wrong, and the gate then rejected 2110 of the 2157 fixes~\cite{autobike2026gnssgate}.
+
+\paragraph{Gates in front of the filter.}
+We then tested three candidate gates in front of the filter, with a start distance of \SI{5}{m} in all variants, by a pre-registered rule~\cite{autobike2026gnsshandling}: C uses only fixes with an RTK carrier solution, M uses a fix only if the GNSS and the odometry moved by the same distance within \SI{1}{m} over the last \SI{3}{s} and since the last used fix (plus \SI{3}{\percent} of the path since then), and CM combines both.
+A variant was to be recommended if with Basalt its largest position error stays below \SI{3}{m} on \texttt{clausius} and \texttt{polybahn\_sph}, and if on all six open recordings it uses at least \SI{90}{\percent} of the consistent fixes and its largest error is at most \SI{0.5}{m} above that of the team's filter (T).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Team's GNSS filter (T) and the gates C, M and CM with Basalt as odometry, start after \SI{5}{m}: largest horizontal error of the estimated position against DLIO [m] / share of the consistent fixes used [\%]~\cite{autobike2026gnssgate2}.}
+  \label{tab:gnss-gates}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{lcccc}
+    \toprule
+    Recording & T & C & M & CM \\
+    \midrule
+    \texttt{clausius}          & 13.69 / 63.8 & 13.41 / 48.3 & 9.46 / 63.8  & 9.58 / 46.5 \\
+    \texttt{polybahn\_sph}      & 11.60 / 85.1 & 13.05 / 78.5 & 13.25 / 82.8 & 13.05 / 78.5 \\
+    \midrule
+    \texttt{polyterrasse\_voll} & 2.87 / 91.5  & 2.87 / 88.8  & 2.87 / 91.5  & 2.87 / 88.8 \\
+    \texttt{night\_rtk}         & 0.97 / 71.5  & 0.96 / 70.9  & 0.97 / 71.5  & 0.96 / 70.9 \\
+    Dübendorf 1                 & 0.81 / 96.4  & 0.81 / 95.9  & 0.85 / 95.0  & 0.85 / 94.5 \\
+    Dübendorf 2                 & 2.55 / 98.4  & 2.99 / 92.7  & 2.47 / 97.7  & 2.87 / 92.1 \\
+    Dübendorf 3                 & 11.31 / 77.5 & 11.31 / 77.4 & 11.31 / 77.5 & 11.31 / 77.4 \\
+    Dübendorf 4                 & 1.63 / 98.3  & 1.63 / 97.3  & 1.59 / 97.3  & 1.59 / 96.4 \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+No variant meets the rule (\cref{tab:gnss-gates}).
+The gates do remove wrong fixes: with DLIO on \texttt{polybahn\_sph} all three remove every inconsistent fix and lower the largest error from \SI{1.98}{m} to \SI{0.28}{m}, and on \texttt{clausius} with Basalt CM lowers the number of inconsistent fixes used from 1016 to 266~\cite{autobike2026gnssgate2}.
+The remaining errors have three causes.
+First, float positions that are offset by several metres for a long stretch pass both C and M, because M compares distances only and an offset that moves with the bicycle does not change them (\texttt{clausius}).
+Second, where no usable GNSS exists at all, the error is the drift of the odometry: on \texttt{polybahn\_sph} the last usable fix comes after \SI{92}{s} of \SI{187}{s}, and Basalt drifts by about \SI{12}{m} against DLIO over the remaining \SI{160}{m}, about \SI{7.5}{\percent}~\cite{autobike2026gnssgate2}.
+Third, the team's filter itself: it ignores every fix while the odometry is within the start distance of its starting point, in every state and not only at the start, which with \SI{5}{m} removes the standstill at the start and the end of drives that return to their start (\SI{71.5}{\percent} of the consistent fixes used on \texttt{night\_rtk} already by T); and when the odometry drifts faster than the filter's process noise allows (\SI{0.008}{m} per $\sqrt{\mathrm{s}}$), its gate rejects all fixes from then on, as on Dübendorf segment~3 from about \SI{330}{s}, where the error grows to \SI{6.8}{m} with DLIO and \SI{11.3}{m} with Basalt~\cite{autobike2026gnssgate2}.
+The first cause needs a check that compares directions, not only distances, which requires the heading; the second is a limit of the odometry; the third requires changes to the filter (start condition on the travelled path and only for the initialization, larger process noise or a reset after repeated rejections) rather than a gate in front of it.
+% K226; results/2026-12-07_a3_gnss_variants/README.md
+We tested such changes in a further pre-registered replay~\cite{autobike2026gnssvariants}.
+A process noise that grows with the distance since the last accepted fix, combined with a restart after 20 consecutive rejections that agree with each other and with the receiver's own accuracy as measurement noise, removed the lock-out on Dübendorf segment~3 (end error \SI{0.47}{m} with Basalt and \SI{0.53}{m} with DLIO).
+No variant kept the largest error on the two city recordings below the \SI{3}{m} of the rule (\SIrange{11.1}{21.9}{m} with Basalt).
+The receiver's own accuracy alone is harmful as measurement noise: under open sky it is 5 to 12 times smaller than the real error, so the gate rejects good fixes.
+GNSS from this receiver can therefore bound the drift of Basalt on open ground, but in the city it is missing or metres off for up to \SI{279}{m}, and neither the team's filter nor the tested gates keep such positions out reliably.

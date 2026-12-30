@@ -1,0 +1,130 @@
+% Transferred from docs/drafts/ch8_discussion.tex (26 Nov 2026). Complete-comparison numbers FINAL (OP-142, summary 26 Nov 13:01).
+\chapter{Discussion}
+\label{ch:discussion}
+
+This chapter answers sub-question~5: whether the accuracy of stereo VIO is sufficient compared with DLIO, and what limits it.
+It first checks the requirements one by one, then separates the causes of the remaining error, discusses why Basalt and not the pipeline favoured by the literature was selected, and closes with the limits of the evaluation.
+
+\section{Requirement Fulfilment}
+\label{sec:disc-requirements}
+% Sources: tab:complete (OP-142), sec:results-live-stack (K117, K120, K138), tab:results-requirements (S7, S8), ch4 licences.
+\Cref{tab:disc-requirements} summarises how Basalt, the selected pipeline, meets the requirements of \cref{ch:requirements}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Requirements against the measured performance of Basalt (platform P, principal-point shift \SI{+0.3}{px}, unless stated otherwise).}
+  \label{tab:disc-requirements}
+  \small
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{@{}p{0.05\linewidth}p{0.30\linewidth}p{0.45\linewidth}p{0.12\linewidth}@{}}
+    \toprule
+    Req. & Target & Measured & Met \\
+    \midrule
+    S1 & RPE\textsubscript{xy} $<$ \SI{0.10}{m} per \SI{10}{m} & \SI{0.13}{m} Dübendorf, \SI{0.27}{m} ETH day; robust~2: below \SI{0.10}{m} on \SI{41}{\percent} of the route & no \\
+    S2 & RPE\textsubscript{z} $<$ \SI{0.05}{m} per \SI{10}{m} & \SIrange{0.065}{0.164}{m} per \SI{10}{m}; median \SI{0.049}{m} over \SI{4}{m} & no (reported only) \\
+    S3 & roll and pitch $<$ \SI{0.7}{\degree} & \SI{3.2}{\degree} live (camera--vehicle extrinsic not calibrated) & no \\
+    S4 & $<$ \SI{1.5}{m} after \SI{350}{m} (\SI{0.43}{\percent}) & \SI{1.5}{m} reached after \SIrange{58}{72}{m} without GNSS (DLIO \SI{127}{m}) & no \\
+    S5 & pose rate $\geq$ \SI{20}{Hz} & \SI{30}{Hz} live & yes \\
+    S6 & latency $<$ \SI{72}{ms} & \SI{122}{ms} (p95) live; about \SI{52}{ms} projected after the pairing fix & \tbd{OP-92} \\
+    S7 & $\leq$ \SI{25}{\percent} CPU, $\leq$ \SI{4}{GB} & \SI{22.6}{\percent}, \SI{92}{MB} & yes \\
+    S8 & no undetected failures & 0 failures in 99 runs on 11 recordings, below 0.74 per km at \SI{95}{\percent} confidence & yes (offline) \\
+    S9 & gap to DLIO quantified & DLIO: \SI{0.08}{m} RPE\textsubscript{10} against GNSS; Basalt \SIrange{0.13}{0.27}{m} against DLIO & yes \\
+    S10 & CPU only, permissive licence, $\leq$ \SI{50}{ms} on Cortex-A76 & CPU only, BSD-3, 2.08$\times$ real time on four Orin cores & partly \tbd{ARM} \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+The requirements on rate, computing load, robustness and portability are met, the requirements on accuracy are not.
+The local error S1 is missed by a factor of about \num{1.3} on the Dübendorf segments and about \num{2.7} on the ETH day recordings.
+This is a much smaller gap than before the calibration correction, when the held-out mean was \SI{0.57}{m} (\cref{tab:results-requirements}).
+S3 cannot be judged fairly yet, because the rotation between camera and vehicle frame was not calibrated and enters the tilt error directly.
+S6 depends on the stereo pairing fix of the ROS~2 node, which was measured only in a real-time replay so far.
+With robust tuning and the principal point from the GNSS speed, the median error meets S1 on the open airfield, but only \SI{41}{\percent} of the route stay below the limit (\cref{sec:results-localization}).
+S2 was derived from the smallest step, but a common height drift cancels between neighboring cells, so its value is reported without treating it as a target (\cref{ch:requirements}).
+S4 is missed by every odometry, DLIO included; it describes the need for a position or heading reference besides the odometry rather than a property that tuning the VIO can reach.
+
+\section{What Limits the Accuracy}
+\label{sec:disc-limits}
+The results of \cref{ch:implementation,ch:evaluation} allow the error sources to be ranked by how much they changed the score.
+
+\paragraph{Stereo calibration.}
+% K146, K158, OP-131; sec:tuning
+The largest single lever was the principal point of the right camera.
+A shift of one pixel changes the disparity of a point at \SI{10}{m} by about half of its value and the scale of the trajectory by \SIrange{6}{8}{\percent} (\cref{sec:calib-sync}).
+Correcting it by \SI{+0.3}{px} reduced the score by \SI{32}{\percent}, while the best of 122 tuned parameter configurations improved it by only \SI{2}{\percent} on top (\cref{sec:results-complete}).
+Both the factory calibration and our own Kalibr calibration needed a similar correction, which points to a systematic cause rather than a noisy calibration \tbd{cause, OP-131}.
+
+\paragraph{Baseline and resolution.}
+% K98, K101, ch5
+The calibration matters this much because the camera resolves depth poorly at the distances a bicycle sees: with a baseline of \SI{7.5}{cm} and 400-line images the product of focal length and baseline is about \SI{19}{px.m}, so a point at \SI{10}{m} has a disparity of only about \SI{1.9}{px} (\cref{ch:camera}).
+Limiting the landmark depth to \SI{10}{m} made Basalt worse (\SI{0.265}{m} against \SI{0.181}{m}), mainly in the city, while it was equal on the open airfield, so distant points still carry rotation information even when their depth is uncertain.
+% K173
+Weighting distant points down instead of removing them reduced the error by about \SI{10}{\percent} on all recordings and \SI{11}{\percent} on the held-out Dübendorf segments (\cref{sec:results-complete}), which supports this reading: the information of distant points is useful, but their stereo depth must count less.
+A camera with a larger baseline and resolution raises the disparity directly; the OAK-D~LR would raise the product of focal length and baseline by roughly a factor of eight \tbd{estimate from the data sheet, OP-113}.
+
+\paragraph{IMU.}
+% K73, K99, K113, K158, sec:imu-limitations
+The camera's IMU has known defects: an accelerometer scale error of about \SI{10}{\percent}, dropouts of \SIrange{20}{40}{ms} and non-monotonic stamps (\cref{sec:imu-limitations}).
+Still, the IMU is essential: without it the error of Basalt more than doubles (\SI{0.411}{m}), and ORB-SLAM3 fails in 39 of 57 runs.
+Correcting the accelerometer scale changed the score by only \SI{3}{\percent} (\SI{0.186}{m} without the correction), and neither the IMU noise model nor the Kalibr IMU parameters changed the result (\cref{sec:calib-sync}).
+A better IMU does not help either: with the LiDAR's IMU, which has neither the scale error nor the dropouts and was calibrated jointly with the camera by Kalibr, Basalt's score changed by only \SI{1.6}{\percent} (\SI{0.370}{m} against \SI{0.376}{m} with the camera's IMU on the same raw images and calibration), below the pre-registered threshold of \SI{5}{\percent}.
+% K167, results/2026-11-26_night_j2/summary_n26.md
+The IMU is therefore not the current limit, but its defects explain several crashes of ORB-SLAM3; we therefore did not integrate an additional external IMU.
+Visual odometry alone would deliver the pose rate the controller needs (\SI{30}{Hz} against the Nav2 default of \SI{20}{Hz}~\cite{nav2controllerserver}), but at more than twice the error, so the IMU stays part of the pipeline.
+
+\paragraph{Time synchronisation.}
+% K127, K153, K156, K162
+The OAK stamps a frame at the end of its exposure~\cite{luxonis2026sync}, so the offset between image and IMU depends on the exposure time.
+The offsets estimated from the data are \SIrange{1.9}{3.4}{ms} on day recordings and \SI{-11.4}{ms} on the night recording, which fits an exposure of roughly one frame period at night \tbd{exposure times from the bags, OP-136}.
+For Basalt the difference between \SI{+2}{ms} and the Kalibr value of \SI{+4.8}{ms} is below the measurement spread (\SI{0.180}{m} against \SI{0.181}{m}); stamping at the middle of the exposure would remove the dependence for night operation.
+
+\paragraph{Scene.}
+% K103, K135, K141, K142, sec:results-scene
+The scene explains individual failures but not the error level: dark frames coincide with the one recording on which ORB-SLAM3 always failed, while the segment error correlates only weakly with features, brightness, contrast, people in view or starts from standstill (\cref{sec:results-scene}).
+
+\paragraph{Elevation map.}
+% K248, K251, K258-K263; docs/analysis/2026-12-12_map_attempts.md
+The camera map is limited by the depth, not by the pose: with the Basalt pose instead of DLIO it is equally bad, and where the camera looks it still misses two to nine times as much forbidden area as the LiDAR differs from itself (\cref{par:best-map})~\cite{autobike2026fovmatched}.
+The geometry explains why: with a baseline of \SI{7.5}{cm} and a focal length of \SI{284}{px} at 400P, one pixel of disparity corresponds to about \SI{45}{cm} of depth at \SI{3.1}{m} and \SI{1.5}{m} at \SI{5.6}{m}, so a step of \SI{10}{cm} can only be resolved by subpixel matching, and beyond \SI{4}{m} the camera sees the step but measures it too low~\cite{luxonis2026depthaicore,autobike2026nearfield}.
+Near the bike the band beside the wheel is outside the horizontal field of view, which no depth setting can change~\cite{autobike2026nearfield}.
+We did not test the options on the depth side: a higher confidence threshold and the temporal filter switched off on the camera, the rectification with all fourteen distortion coefficients through a custom mesh, learned stereo matching, which conflicts with the CPU-only requirement S10, and a steeper mount or a second camera for the near field~\cite{luxonis2026depthaicore}.
+Each of them addresses a measured cause; whether any of them closes a gap of one to two orders of magnitude in phantom area is open, and the geometry points to a larger baseline as the first lever (\cref{ch:conclusion}).
+The exploratory analyses made after the test add that the failure depends on the state of the stereo calibration: in the recordings before noon, with a row offset and a disparity offset of about one pixel each, the phantom share was several times that of the afternoon, and correcting the disparity offset removed misses but not phantoms (\cref{sec:results-elevation}).
+
+\section{Choice of the Pipeline}
+\label{sec:disc-pipeline}
+The literature favoured ORB-SLAM3, the only shortlisted pipeline that achieved the lowest errors and completed all sequences on an outdoor ground vehicle with an RTK reference~\cite{cremona2022farming}.
+On the bicycle it is still the most accurate on two of the four Dübendorf segments, but it crashed or diverged in 36 of 99 runs, does not run in real time on four cores (0.46$\times$), and its GPL-3.0 licence excludes closed commercial use.
+OKVIS2 is the closest to Basalt in local error (\SI{0.458}{m}) and the most robust of the others (11 of 83 runs failed), but it runs at 0.19$\times$ real time on four cores, also only 0.24$\times$ in its own real-time mode, and drifts by \SIrange{8.7}{14.6}{m} on the long Dübendorf segments; run live with dropped frames its error rises to \SI{0.65}{m}, and it fails on three of the four Dübendorf segments.
+OpenVINS is real-time capable but needs its online calibration switched off and is GPL-3.0 licensed.
+Basalt has the lowest error, no failure, the largest computing margin and a permissive licence.
+The selection therefore does not rest on a single criterion: accuracy, robustness, computing load and licence all point to Basalt, and the ranking holds on recordings that were not used for any choice (leave-one-out).
+This differs from the farming robot of~\cite{cremona2022farming}, where ORB-SLAM3 completed every sequence; on the bicycle it crashed repeatedly in its inertial tracking after map resets, a failure path that our patches reduced but did not remove (\cref{sec:results-robustness}).
+% K108, K109, K113
+
+\section{Validity and Limitations}
+\label{sec:disc-validity}
+\paragraph{Reference.}
+DLIO is not ground truth.
+Where GNSS was available, DLIO agreed with it locally within \SI{0.08}{m} per \SI{10}{m}, which is accurate enough for the local metric, but it deviated globally by \SIrange{0.57}{4.24}{m}; the RTK solution was a float solution on almost all of the drive, so neither reference is reliable globally \tbd{repeat with RTK fix, OP-110, OP-111}.
+The drift requirement S4 was therefore measured in simulated outages against the float solution on the open Dübendorf segments only (\cref{sec:results-localization}).
+% K241, K247
+The reference itself can fail: on 8 December the live DLIO was invalid in five of 25 recordings~\cite{autobike2026eval8dec}.
+In two of them the time stamps of the LiDAR jumped back by about \SI{1}{s} every second, and DLIO diverged at the first jump; in the other three it had diverged before the recording started.
+The LiDAR is synchronised to the Jetson with the Precision Time Protocol, the Jetson acting as grand master~\cite{autobike2026teamcode}.
+Its log shows 99 faults of the hardware time stamping on the Jetson's Ethernet interface that day, every \SI{78}{s} in the median and from the morning on, and both stamp jumps began during such a fault~\cite{autobike2026journal}.
+A weak battery late in the afternoon explains a camera that did not start and one hard reset of the Jetson, but not these faults, which also occurred with a full battery.
+Offline DLIO on the same raw data is clean and replaced the live reference on these recordings after a pre-registered validation (six of eight recordings passed).
+The camera VIO stamps its data with the host clock and is not affected, whereas the LiDAR baseline depends on the time synchronisation \tbd{team report, OP-206}.
+
+\paragraph{Data.}
+The eleven recordings of the comparison were made in November in Zurich and Dübendorf, in dry weather, with the bicycle pushed or ridden slowly and the motors off; the recordings for the elevation map come from a single day and site in December.
+Rain, direct low sun, snow and riding with the motors (vibration) are not covered; rain was only approximated by synthetic degradations (\cref{sec:results-robustness}).
+Basalt ran three times per recording and variant in the complete comparison, with a run-to-run spread of \SI{0.001}{m} (\cref{sec:results-complete}).
+
+\paragraph{Platform.}
+The real-time factors were measured on four cores of the Jetson AGX Orin as a proxy for a low-cost ARM board; the Orin's Cortex-A78AE cores (\SI{2.2}{GHz}) are a newer core generation than the Cortex-A76 of an RK3588 (\SI{2.4}{GHz})~\cite{nvidia2022orinbrief,cnx2021rk3588}, so the per-core speed is not the same and S10 is not yet shown on the target hardware (\cref{app:rk3588}).
+
+\paragraph{Literature.}
+One of the three comparison studies is a preprint~\cite{yang2026smfvo}; its conclusions were used only for the shortlist and were checked against our own measurements.

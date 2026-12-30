@@ -1,0 +1,180 @@
+\chapter{Details of the Pipeline Selection}
+\label{app:selection}
+This appendix documents the benchmark on EuRoC, the problems found with ORB-SLAM3 on the bicycle and the build of the candidate pipelines, which \cref{ch:selection,ch:implementation} only summarize.
+
+\section{EuRoC Benchmark}
+\label{app:euroc}
+The targets quoted in this section are those valid at the time of the benchmark (S5 $\geq$ \SI{10}{Hz}, S10 $\leq$ \SI{100}{ms}; \cref{ch:requirements}).
+\subsection{Setup}
+Both pipelines run in stereo-inertial mode with the configuration that ships with the respective source code and without graphical output (ORB-SLAM3~\cite{campos2021orbslam3}, Basalt~\cite{usenko2020basalt}).
+ORB-SLAM3 plays the data back in real time at \SI{20}{Hz}, as in its EuRoC example, so its pose rate is capped by the camera rate.
+Basalt processes the data as fast as possible on all threads.
+Each combination of method and sequence was run three times; the tables show the median.
+Accuracy is measured against the EuRoC ground truth~\cite{burri2016euroc} with evo~\cite{grupp2017evo}: ATE as RMSE of the position error and RPE as RMSE of the translation error over all \SI{10}{m} sub-trajectories~\cite{zhang2018tutorial}.
+The trajectories are aligned with SE(3) without scaling.
+The trajectory of Basalt is already expressed in a gravity-aligned frame (the vertical axis of the alignment rotation is tilted by at most \SI{1}{\degree}).
+The trajectory file of ORB-SLAM3 is written relative to its first key frame, so its axes are those of the IMU at that key frame, and the alignment rotation is tilted by \SIrange{106}{110}{\degree} against the gravity-aligned ground-truth frame.
+This follows from the function \texttt{System::SaveTrajectoryEuRoC} in the source code of ORB-SLAM3~\cite{campos2021orbslam3}; the poses returned online are in the map frame.
+The four-degree-of-freedom alignment defined in \cref{ch:requirements} could therefore not be applied directly to these trajectory files.
+The EuRoC values are consequently not directly comparable with the targets S1--S4.
+
+The GPD is an x86 reference machine (AMD Ryzen 7 7840U, Ubuntu 22.04.5 with GCC 11.4 like the Jetson, power profile \texttt{performance}).
+The Jetson AGX Orin 64\,GB~\cite{nvidia2022orinbrief} ran JetPack~6 (L4T R36.5) with Ubuntu 22.04.5 and GCC 11.4 in power mode MAXN with locked clocks (\texttt{jetson\_clocks}), and the navigation stack of the team was stopped.
+During the \SI{31}{min} of the Jetson measurement the CPU clock stayed at \SI{2.2}{GHz} and the temperature did not exceed \SI{57}{\celsius}, so no throttling occurred.
+The source versions are ORB-SLAM3 commit \texttt{4452a3c} and Basalt commit \texttt{0f3b2b5}; the build fixes, scripts and raw results are documented in the project repository.
+
+\subsection{Accuracy}
+\Cref{tab:euroc-accuracy} shows the accuracy.
+ORB-SLAM3 has a lower ATE than Basalt on all three sequences on both platforms (Jetson: \SIrange{0.017}{0.040}{m} versus \SIrange{0.045}{0.066}{m}).
+The RPE per \SI{10}{m} is similar for both methods, with differences of at most \SI{0.03}{m}.
+The values of the two platforms agree closely, with one exception.
+Basalt is deterministic on each platform (ATE spread below \SI{0.001}{m} over the three runs), and its ATE differs between the platforms by at most \SI{0.001}{m} on MH\_03\_medium and V1\_02\_medium, but by \SI{0.007}{m} on MH\_01\_easy (\SI{0.073}{m} on the GPD, \SI{0.066}{m} on the Jetson).
+Since the method is deterministic, this difference points to the builds (library and compiler versions) and not to chance; it was not analyzed further.
+ORB-SLAM3 varies from run to run; on the GPD the ATE on MH\_01\_easy ranged from \SI{0.039}{m} to \SI{0.044}{m}.
+The ORB-SLAM3 ATE is clearly lower than the mean of \SI{0.121}{m} that~\cite{yang2026smfvo} report over ten EuRoC sequences (\cref{tab:yang}); that mean covers other sequences and the alignment used there is not stated, so the numbers cannot be compared directly.
+The ATE of Basalt (\SIrange{0.045}{0.073}{m}) is in the range of the \SI{0.068}{m} that~\cite{yang2026smfvo} report for it, with the same restriction.
+No run crashed or lost tracking after its initialization on either platform.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Accuracy on EuRoC (stereo-inertial, median of three runs, SE(3) alignment without scaling). ATE: RMSE of the position error. RPE: RMSE of the translation error over all \SI{10}{m} sub-trajectories. For ORB-SLAM3, the ATE covers only the part of the sequence after the first pose (\cref{tab:euroc-resources}).}
+\label{tab:euroc-accuracy}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{ATE [m]}} & \multicolumn{2}{c}{\textbf{RPE per \SI{10}{m} [m]}} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+\textbf{Method} & \textbf{Sequence} & GPD & Jetson & GPD & Jetson \\
+\midrule
+ORB-SLAM3 & MH\_01\_easy & 0.044 & 0.040 & 0.121 & 0.115 \\
+ORB-SLAM3 & MH\_03\_medium & 0.028 & 0.028 & 0.140 & 0.140 \\
+ORB-SLAM3 & V1\_02\_medium & 0.019 & 0.017 & 0.112 & 0.106 \\
+\midrule
+Basalt & MH\_01\_easy & 0.073 & 0.066 & 0.119 & 0.120 \\
+Basalt & MH\_03\_medium & 0.061 & 0.062 & 0.168 & 0.168 \\
+Basalt & V1\_02\_medium & 0.045 & 0.045 & 0.106 & 0.106 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Initialization.}
+ORB-SLAM3 needs motion to initialize the IMU~\cite{campos2021orbslam3}, and this showed up on MH\_03\_medium (\cref{tab:euroc-resources}).
+The sequence starts with about \SI{10}{s} of standstill (the ground truth moves \SI{0.06}{m} in the first \SI{10}{s} and \SI{0.95}{m} within \SI{20}{s}).
+On the Jetson ORB-SLAM3 restarted its initialization several times in every run (four to six maps, log message \enquote{Not enough motion for initializing}) and output the first pose only after \SIrange{14.6}{17.1}{s}.
+After that, the saved trajectory has no gap longer than \SI{1}{s}, so the tracking was not lost again.
+The ATE therefore refers to \SIrange{88}{90}{\percent} of the ground-truth duration; on V1\_02\_medium the first pose followed after \SI{3.5}{s} (\SI{97}{\percent} covered), and on MH\_01\_easy a pose was available from the start.
+Basalt provides poses from the start on all sequences.
+On the GPD the late initialization occurred as well: in two of the three runs on MH\_03\_medium the first pose followed after \SI{16.1}{s} and \SI{16.6}{s}, each after one restart of the initialization, and in the third run a pose was available at once.
+The delay is therefore caused by the standstill at the start of the sequence and not by the platform, and it is not deterministic.
+This confirms the risk named above: a start from standstill delays or prevents the initialization of ORB-SLAM3 and must be tested on the bicycle (\cref{ch:evaluation}).
+
+\subsection{Run Time and Resources}
+\Cref{tab:euroc-resources} shows run time and resource use on the Jetson.
+The tracking thread of ORB-SLAM3 needs \SIrange{35}{39}{ms} per stereo pair, about twice the \SIrange{17}{19}{ms} on the GPD, and stays below the frame period of \SI{50}{ms} at \SI{20}{Hz}, so the real-time playback keeps up.
+At the \SI{30}{fps} planned for the OAK-D (\cref{ch:camera}) the frame period is only \SI{33}{ms}, which is below this tracking time; the frame rate and image size therefore have to be checked in the integration (S5 requires only \SI{10}{Hz}).
+The measurements use the power mode MAXN with locked clocks, the fastest state of the Jetson; the operating mode of the bicycle (MODE\_50W) is covered by the measurement during the integration.
+Basalt needs \SIrange{8}{10}{ms} per frame (GPD: about \SI{7}{ms}) and reaches \SIrange{105}{120}{Hz}.
+Both times are below the \SI{100}{ms} of S10 and both pose rates are above the \SI{10}{Hz} of S5.
+The measurement was made on the CPU of the Jetson and not on the Cortex-A76 named in S10; for the target CPU the values of~\cite{yang2026smfvo} remain the reference.
+The time per frame is not the end-to-end latency of S6, which is measured on the bicycle.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Run time and resources on the Jetson AGX Orin (MAXN, \texttt{jetson\_clocks}, team stack stopped; median of three runs). ORB-SLAM3 is played back in real time at \SI{20}{Hz}; its time per frame is the mean tracking time. Basalt runs as fast as possible on all threads; its time per frame is total run time divided by the number of frames. CPU load in percent of one core. RAM is the peak resident set size. First pose: time of the first ORB-SLAM3 pose after the first ground-truth sample (0: a pose was already available then; Basalt outputs poses from the start).}
+\label{tab:euroc-resources}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Method} & \textbf{Sequence} & \textbf{ms/frame} & \textbf{Pose rate [Hz]} & \textbf{CPU [\%]} & \textbf{RAM [GB]} & \textbf{First pose [s]} \\
+\midrule
+ORB-SLAM3 & MH\_01\_easy & 38.7 & 20.0 & 197 & 0.78 & 0.0 \\
+ORB-SLAM3 & MH\_03\_medium & 37.8 & 20.0 & 201 & 0.77 & 16.3 \\
+ORB-SLAM3 & V1\_02\_medium & 34.9 & 20.0 & 195 & 0.69 & 3.5 \\
+\midrule
+Basalt & MH\_01\_easy & 9.5 & 105.1 & 1043 & 0.13 & -- \\
+Basalt & MH\_03\_medium & 9.0 & 110.8 & 1087 & 0.11 & -- \\
+Basalt & V1\_02\_medium & 8.4 & 119.7 & 1000 & 0.10 & -- \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+ORB-SLAM3 loads about two cores (\SIrange{195}{201}{\percent} of one core, which is \SIrange{16}{17}{\percent} of the twelve cores) and needs \SIrange{0.69}{0.78}{GB} of RAM, most of it for the vocabulary; both values are within S7 (CPU $\leq$ \SI{25}{\percent}, RAM $\leq$ \SI{4}{GB}).
+Basalt occupies about ten cores (\SIrange{83}{91}{\percent} of the CPU) while running as fast as possible and needs about \SI{0.1}{GB}.
+Its CPU load at the camera rate was not measured; the value in \cref{tab:euroc-resources} is therefore not a measure of its load in operation and cannot be compared with ORB-SLAM3.
+The EuRoC images ($752\times480$ pixels at \SI{20}{Hz}~\cite{burri2016euroc}) are smaller and slower than the stream of the OAK-D ($1280\times800$ pixels, \SI{30}{fps} planned; \cref{ch:camera}), so the loads in \cref{tab:euroc-resources} probably underestimate those in operation.
+S7 is therefore not verified with EuRoC and a running navigation stack, but under operating conditions during the integration on the bicycle (\cref{ch:evaluation}).
+
+\section{Problems Found with ORB-SLAM3 on the Bicycle}
+\label{sec:orbslam3-problems}
+
+\paragraph{Real-time capability.}
+% K50, K52, K57, K59, K110, K111
+On the OAK-D stream ($640\times400$ pixels, \SI{30}{Hz}) ORB-SLAM3 needed \SI{38.8}{ms} per frame, above the frame period of \SI{33.3}{ms}.
+Only with fewer features (800 instead of 1200) and with the CPU clocks fixed at maximum did it reach \SI{21.4}{ms}.
+On four cores, as a proxy for the Cortex-A76 target of S10, the tracking time was \SIrange{39}{43}{ms} and on three cores \SIrange{44.9}{49.6}{ms}, so ORB-SLAM3 does not meet the real-time part of S7 and S10.
+Basalt stayed \numrange{1.9}{2.1} times faster than real time on three cores.
+
+\paragraph{Frame drops in the integrated system.}
+% K68, K75, K104
+In the full pipeline (DLIO, elevation map, Nav2, LiDAR driver running) the ORB-SLAM3 wrapper processed only \numrange{5.6}{12} of 30 frames per second, and the live odometry reached \SIrange{17.6}{20.9}{Hz} in the recordings of 20 November.
+Two of seven live runs diverged (\SI{75.9}{m} and \SI{110}{m} ATE), while the same data offline did not.
+
+\paragraph{Bursts and scale scatter caused by the IMU fusion.}
+% K60, K76, K80, K81, K82
+The path length of the same recording varied by about \SI{\pm16}{\percent} between runs.
+The scatter came from short bursts in which the estimated speed jumped to \SIrange{5}{15}{m/s}, at the same image times in every run (a turn with motion blur, a ground-only view).
+Stereo-only ORB-SLAM3 had no bursts, so the trigger was in the images and the IMU fusion amplified it.
+The cause was the IMU noise in the settings: it had been measured standing still, while in motion the accelerometer deviates by \SIrange{4}{5}{m/s^2} on average from the magnitude of gravity.
+Increasing both noise values by a factor of ten removed the bursts on two of three recordings; a start while moving was not fixed (\SI{40}{\percent} longer path than stereo only).
+
+\paragraph{Map transformations at the IMU initialisation.}
+% K54, K63, K64, K65, K66
+ORB-SLAM3 initialises the IMU in steps and transforms its map at each step: the map turned by \SI{85}{\degree} about \SI{3}{s} after the first pose, and the last step (after \SI{15}{s} of motion) moved the online pose by \SIrange{2.5}{138}{m} in a single frame.
+The saved trajectory file hides this because it is written after the final optimisation.
+A wrapper usable by a controller therefore had to wait for the last initialisation step and guard against jumps; the odometry then started only \SIrange{22}{32}{s} after the first image.
+
+\paragraph{Crashes on IMU gaps.}
+% K91, K99, K108, K109
+The OAK IMU has 5 to 15 gaps of \SIrange{20}{40}{ms} per recording.
+ORB-SLAM3 dereferenced missing IMU preintegrations on such gaps and after map resets, on three different code paths, and crashed in 4 of 5 recordings of 20 November.
+We patched all three paths; the third crash was non-deterministic.
+Basalt asserted on non-monotonic IMU stamps instead, which sorting the stamps fixed.
+
+\paragraph{Resources.}
+% K110
+ORB-SLAM3 used about \SI{1.0}{GB} of memory and \SI{33}{\percent} of the CPU, against \SIrange{89}{93}{MB} and \SI{22.5}{\percent} for Basalt.
+
+\section{Building the Candidate Pipelines}
+\label{sec:build}
+Both candidates are built from source on the Jetson (aarch64, Ubuntu 22.04, GCC 11.4) in a workspace on the NVMe SSD, because the root file system on the eMMC has hardly any free space left.
+Nothing is installed system-wide.
+Pangolin v0.8 is installed into a prefix inside the workspace, ORB-SLAM3 uses the OpenCV 4.8.0 of JetPack, and Basalt builds its dependencies, including its own OpenCV, with vcpkg inside its build folder.
+The source versions are the same as on the GPD: ORB-SLAM3 commit \texttt{4452a3c}, Pangolin v0.8 and Basalt commit \texttt{0f3b2b5} with vcpkg commit \texttt{1e199d3}.
+\Cref{tab:build-fixes} lists the changes that were necessary.
+Most of them were first found on the GPD (Ubuntu 24.04, GCC 13); two were added on the Jetson.
+They are kept as commits on a local branch in both repositories and as patch files, together with a build guide, in the project repository.
+All patches were applied as a whole; whether each one is required with GCC 11 was not checked individually.
+Only the timing output of ORB-SLAM3 is indispensable, because the evaluation script reads it.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Changes needed to build ORB-SLAM3, Pangolin and Basalt. GPD: found on Ubuntu 24.04 with GCC 13; applied unchanged on the Jetson.}
+\label{tab:build-fixes}
+\begin{tabularx}{\textwidth}{@{}P{2.6cm}P{4.0cm}L@{}}
+\toprule
+\textbf{Component} & \textbf{Change} & \textbf{Reason} \\
+\midrule
+ORB-SLAM3 & C++ standard raised from C++11 to C++14 & Outdated C++ standard in the build configuration (GPD) \\
+ORB-SLAM3 & \texttt{-Werror} removed in the bundled Sophus & A false warning from Eigen (\texttt{array-bounds}) became an error (GPD) \\
+ORB-SLAM3 & Tracking time statistics printed by the example \texttt{stereo\_inertial\_euroc} & Needed by the evaluation script (GPD) \\
+Pangolin & Compiler flag \texttt{-include cstdint} & v0.8 does not compile with GCC 13 (GPD) \\
+Basalt & Dependencies built with the vcpkg preset (\texttt{relwithdebinfo}) & The former install script no longer exists (GPD) \\
+Basalt & Patch for the vcpkg port \texttt{realsense2} & Compile error with GCC 13 (GPD); the patch file must be named as registered in the port file (Jetson) \\
+Basalt & Linker flag \texttt{--no-as-needed} for the T265 tools & Unresolved \texttt{udev} symbols (GPD); the tools are not used \\
+Basalt (vcpkg on ARM) & CMake $\geq$ 3.31 and \texttt{ninja} from a Python virtual environment; \texttt{VCPKG\_FORCE\_SYSTEM\_BINARIES=1} & Ubuntu 22.04 ships CMake 3.22 (Jetson) \\
+Workspace & vcpkg cache, temporary files, virtual environments and datasets on the SSD & Free space on the eMMC (Jetson) \\
+\bottomrule
+\end{tabularx}
+\end{table}

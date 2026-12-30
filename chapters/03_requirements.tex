@@ -1,0 +1,71 @@
+\chapter{Constraints and Requirements}
+\label{ch:requirements}
+
+Requirements and solution architecture influence each other (twin peaks model~\cite{nuseibeh2001weaving}). We therefore define the system-level requirements solution-neutrally from the application before the literature review, so that they can discriminate between the candidates. The target values are preliminary (version~1) and are checked for realism after the literature review (version~2). Sensor-level requirements depend on the selected pipeline and are derived afterwards (\cref{ch:camera}).
+
+\section{Constraints and Decision Variables}
+\begin{table}[htbp]
+\centering\small
+\caption{Constraints, decision variables and test object.}
+\label{tab:constraints}
+\begin{tabularx}{\textwidth}{@{}P{2.6cm}P{4.4cm}L@{}}
+\toprule
+\textbf{Type} & \textbf{Element} & \textbf{Handling} \\
+\midrule
+Constraint & Development platform: existing NVIDIA Jetson AGX Orin 64\,GB & Keeps the LiDAR and DLIO as reference on the same runs and the existing elevation map; lowest integration risk within the time frame \\
+Constraint & Portability (S10): CPU only, no mandatory CUDA, license without platform binding & Enables a later migration to low-cost ARM hardware; see \cref{sec:portability} \\
+Constraint & Existing sensors: OAK-D Pro W PoE with integrated IMU, RTK-GNSS u-blox ZED-F9R & No additional hardware; RTK-GNSS also serves as ground truth \\
+Constraint & Software: open source, ROS~2 Humble, Linux & Integration into the team stack \\
+Constraint & Operating profile: max.\ \SI{5}{km/h}, urban sidewalks, outdoor & Final report~\cite{autobike2026report} \\
+Decision variable & Sensor principle (mono, stereo, active stereo, each with IMU) & Selected in the literature review \\
+Decision variable & VIO pipeline & Selected in the literature review and confirmed by benchmark tests \\
+Test object & Camera OAK-D Pro W PoE & Checked against the sensor-level requirements (\cref{ch:camera}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Portability as a Fixed Requirement}
+\label{sec:portability}
+Because of the cost target, the solution was initially designed for a cheaper processor; development directly on a Rockchip RK3588 was planned. We dropped this plan: the entire navigation pipeline, including an elevation map without CUDA, would have had to be ported, and sufficient computing power was no longer guaranteed. Development and validation therefore take place on the Jetson AGX Orin. The solution nevertheless has to remain executable on low-cost ARM hardware:
+\begin{itemize}
+  \item \textbf{Cost:} In July 2026, NVIDIA raised the list price of the Jetson AGX Orin Developer Kit from USD~1,999 to USD~3,499 (+75\,\%)~\cite{nvidia2026faq,cnx2026jetsonprices}; current RK3588 boards cost USD~130 to 309~\cite{cnx2026sbcprices}.
+  \item \textbf{Supply:} NVIDIA gives no availability guarantee for developer kits~\cite{nvidia2026faq}.
+  \item \textbf{Reuse:} The literature review already rates the candidates by their run time on ARM; the RK3588 analysis is kept in \cref{app:rk3588}.
+\end{itemize}
+
+\section{System-Level Requirements}
+The target values are derived from the components of the existing stack that use the pose~\cite{autobike2026report}: elevation map (\SI{0.1}{m} resolution, \SI{14}{m} $\times$ \SI{14}{m}, \SI{3}{Hz}), step detection (from \SI{0.05}{m}), waypoint navigation (\SI{1.5}{m} tolerance at intermediate waypoints, \SI{0.5}{m} at the final waypoint) and RTK-GNSS.
+In the team's configuration the elevation map fuses every LiDAR scan (\SI{10}{Hz}) but is published at \SI{3}{Hz}, the rate of the final report; the costmap input derived from it changes at the same \SI{3}{Hz}, and the Nav2 controller (Regulated Pure Pursuit) runs at \SI{20}{Hz}~\cite{autobike2026teamcode,autobike2026missingrates}.
+RTK-GNSS does not correct the pose itself: the transform from \texttt{map} to \texttt{odom} is static, and a filter re-estimates the alignment between \texttt{odom} and the GNSS frame on every accepted fix and moves the upcoming waypoints accordingly; the goal that is currently being approached is not updated~\cite{autobike2026teamcode}.
+The pose used by the controller and the maps is therefore always the odometry; GNSS bounds its drift only through the waypoints, and only as well as the GNSS positions themselves, which in street canyons are missing or metres off for minutes (S4).
+
+\begin{table}[htbp]
+\centering\small
+\caption{System-level requirements. \tbd{} marks values still to be confirmed.}
+\label{tab:requirements}
+\begin{tabularx}{\textwidth}{@{}P{0.7cm}P{2.8cm}P{4.2cm}L@{}}
+\toprule
+\textbf{ID} & \textbf{Requirement} & \textbf{Target} & \textbf{Derivation} \\
+\midrule
+S1 & Local accuracy, horizontal & RPE$_{xy}$ < \SI{0.10}{m} per \SI{10}{m} & Cell size of the elevation map \\
+S2 & Local accuracy, vertical & RPE$_{z}$ < \SI{0.05}{m} per \SI{10}{m} & Smallest detected step \\
+S3 & Roll and pitch & < \SI{0.7}{\degree} & $\tan(0.7^\circ)\cdot\SI{4}{m}\approx\SI{0.05}{m}$ at the map center \\
+S4 & Drift during RTK outage & < \SI{1.5}{m} after \SI{350}{m} (v2) & Longest stretch without usable RTK in our recordings \SI{279}{m} (Clausiusstrasse: no solution, or float positions about \SI{10}{m} off); \SI{350}{m} covers it with \SI{25}{\percent} margin~\cite{autobike2026missingrates}; v1 (\SI{0.5}{m}) not realistic for VIO \\
+S5 & Pose rate & $\geq$ \SI{20}{Hz} & The team's controller (Regulated Pure Pursuit) reads the pose at \SI{20}{Hz}, the Nav2 default~\cite{nav2controllerserver,autobike2026teamcode}; at \SI{10}{Hz} every second control cycle would reuse a pose up to \SI{100}{ms} old, \SI{0.14}{m} at \SI{1.39}{m/s}. The optional DRA-MPPI mode of another team member's thesis runs at \SI{5}{Hz} and was not used in our recordings \\
+S6 & Latency & < \SI{72}{ms} & \SI{72}{ms} at \SI{1.39}{m/s} correspond to one map cell; independent of the pose rate \\
+S7 & Computational load (Jetson) & VIO $\leq$ 25\,\% CPU, reserve $\geq$ 30\,\%, RAM $\leq$ \SI{4}{GB} \tbd{confirm} & CPU overload with DLIO caused odometry drift~\cite{autobike2026presentation} \\
+S8 & Robustness & 0 undetected failures, $\leq$ 1 re-initialization per km & Detected failures are handled by the behaviour tree \\
+S9 & Comparison with DLIO & No target; gap is quantified & Whether VIO suffices is decided by S1--S4 \\
+S10 & Portability & CPU only, no mandatory CUDA, license without platform binding; $\leq$ \SI{50}{ms} per frame on Cortex-A76 & Cost and supply (\cref{sec:portability}); \SI{50}{ms} corresponds to S5 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Revisions.}
+% OP-176 (Marko, 7 Dec 2026), K200 (5 Dec 2026)
+S5 and S10 were tightened on 7~December, after the controller rate had been read from the team's code: from \SI{10}{Hz} to \SI{20}{Hz} and, following from it, from \SI{100}{ms} to \SI{50}{ms} per frame; the literature selection of \cref{ch:selection} used the original values.
+S1 to S3 are proxies derived from the cell size and the smallest step of the elevation map, not measured on a map: a slow drift shifts the robot-centric map as a whole, a common height drift cancels in the height difference of neighboring cells, and a constant tilt fakes a slope but no step.
+We therefore also tested the pose directly on the map (\cref{sec:results-map-pose}) and report S1 and S2 over the \SIrange{2}{4}{m} that the map looks ahead as well as over \SI{10}{m} (\cref{sec:results-localization}); S2 is reported but no longer treated as a target.
+
+\section{Evaluation Metrics}
+We use the absolute trajectory error (ATE) and the relative pose error (RPE) following Zhang and Scaramuzza~\cite{zhang2018tutorial}. For VIO, position and yaw are unobservable; trajectories are therefore aligned with four degrees of freedom. RTK-GNSS provides positions only; roll, pitch and height are evaluated against DLIO, recorded on the same runs.
