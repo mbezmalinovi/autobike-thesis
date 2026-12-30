@@ -3,8 +3,8 @@
 
 % Storyline v1.2 (30 Dec 2026): goals per task as in the final presentation; S1-S4 kept as the first version (sec:first-version).
 Requirements and solution architecture influence each other (twin peaks model~\cite{nuseibeh2001weaving}).
-We therefore derive the goals solution-neutrally from the application: from what the bicycle does with the pose and with the elevation map.
-A first version of the accuracy targets was written before the literature review and used to select the pipeline; it was replaced later and is documented in \cref{sec:first-version}.
+\chg{We therefore derive the goals solution-neutrally from the application: from what the bicycle does with the pose and with the elevation map.}
+\chg{A first version of the accuracy targets was written before the literature review and used to select the pipeline; it was replaced later and is documented in \cref{sec:first-version}.}
 Sensor-level requirements depend on the selected pipeline and are derived afterwards (\cref{ch:camera}).
 
 \section{Constraints and Decision Variables}
@@ -37,6 +37,7 @@ Because of the cost target, the solution was initially designed for a cheaper pr
   \item \textbf{Reuse:} The literature review already rates the candidates by their run time on ARM; the RK3588 analysis is kept in \cref{app:rk3588}.
 \end{itemize}
 
+\chgon
 \section{Goals for the Two Tasks of the LiDAR}
 \label{sec:goals}
 The LiDAR has two tasks in the existing stack~\cite{autobike2026report}: it provides the pose through DLIO, and its points build the elevation map.
@@ -70,7 +71,7 @@ A map can meet them and still be of no use to the planner if it also forbids fre
 We call such cells phantoms and report them without a goal of their own (\cref{sec:results-elevation}).
 
 \begin{table}[htbp]
-\centering\small
+\centering\small\chgon
 \caption{Goals for the two tasks of the LiDAR. O: odometry, M: elevation map, with the LiDAR map as the reference.}
 \label{tab:goals}
 \begin{tabularx}{\textwidth}{@{}P{0.7cm}P{3.0cm}P{4.4cm}L@{}}
@@ -86,8 +87,9 @@ M3 & Position ahead & $\leq$ \SI{0.17}{m} farther than the LiDAR map, \SI{1}{m} 
 \end{tabularx}
 \end{table}
 
+\chgoff
 \section{System-Level Requirements}
-Besides the goals of the two tasks, the solution has to fit into the existing stack.
+\chg{Besides the goals of the two tasks, the solution has to fit into the existing stack.}
 The target values are derived from the components that use the pose~\cite{autobike2026report}: elevation map (\SI{0.1}{m} resolution, \SI{14}{m} $\times$ \SI{14}{m}, \SI{3}{Hz}), waypoint navigation and RTK-GNSS.
 In the team's configuration the elevation map fuses every LiDAR scan (\SI{10}{Hz}) but is published at \SI{3}{Hz}, the rate of the final report; the costmap input derived from it changes at the same \SI{3}{Hz}, and the Nav2 controller (Regulated Pure Pursuit) runs at \SI{20}{Hz}~\cite{autobike2026teamcode,autobike2026missingrates}.
 
@@ -110,6 +112,7 @@ S10 & Portability & CPU only, no mandatory CUDA, license without platform bindin
 
 S5 and S10 were tightened on 7~December, after the controller rate had been read from the team's code: from \SI{10}{Hz} to \SI{20}{Hz} and, following from it, from \SI{100}{ms} to \SI{50}{ms} per frame; the literature selection of \cref{ch:selection} used the original values.
 
+\chgon
 \section{First Version of the Accuracy Targets}
 \label{sec:first-version}
 The goals of \cref{sec:goals} replace a first version of the accuracy targets, which we had derived before the literature review from the elevation map of the existing stack (\SI{0.1}{m} cells, steps detected from \SI{0.05}{m})~\cite{autobike2026report}.
@@ -129,8 +132,9 @@ The goals of \cref{sec:goals} were formulated in December 2026 for the final pre
 The RPE over \SI{10}{m} remains the metric of the pipeline comparison and of the tuning (\cref{ch:selection,ch:evaluation}), where the \SI{0.10}{m} of S1 are still quoted as a reference value.
 The results against S1, S2 and S4 are documented in \cref{app:first-requirements}.
 
+\chgoff
 \section{Evaluation Metrics}
 We use the absolute trajectory error (ATE) and the relative pose error (RPE) following Zhang and Scaramuzza~\cite{zhang2018tutorial}. For VIO, position and yaw are unobservable; trajectories are therefore aligned with four degrees of freedom. RTK-GNSS provides positions only; roll, pitch and height are evaluated against DLIO, recorded on the same runs.
-The RPE over \SI{10}{m} compares pipelines and configurations.
-The goals O1 and O2 are checked with the position error after a given distance without GNSS, split along and across the direction of travel (\cref{sec:results-localization}).
-The goals M1 to M3 are checked per obstacle of the LiDAR map that lies in the view of the camera (\cref{sec:results-elevation}).
+\chg{The RPE over \SI{10}{m} compares pipelines and configurations.}
+\chg{The goals O1 and O2 are checked with the position error after a given distance without GNSS, split along and across the direction of travel (\cref{sec:results-localization}).}
+\chg{The goals M1 to M3 are checked per obstacle of the LiDAR map that lies in the view of the camera (\cref{sec:results-elevation}).}

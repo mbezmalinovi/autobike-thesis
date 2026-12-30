@@ -98,7 +98,7 @@ To close these gaps, all four candidates that build on the Jetson's CPU (Basalt,
 \paragraph{Protocol.}
 All pipelines receive identical input: rectified images with the corrected factory calibration, IMU timestamps shifted by \SI{+2}{ms} and the accelerometer scaled by $1/1.099$ (platform P).
 The shift of the right principal point is a factor with three levels (0, \num{+0.3} and \SI{+0.6}{px}), chosen per pipeline by leave-one-out over the eleven recordings: each recording is scored with the shift that is best on the other ten.
-The primary metric is the local horizontal RPE over \SI{10}{m}, the quantity of the first-version target S1 (\cref{sec:first-version}), against DLIO.
+The primary metric is the local horizontal RPE over \SI{10}{m}, the quantity of \chg{the first-version target S1 (\cref{sec:first-version})}, against DLIO.
 The recordings are weighted by relevance: the four Dübendorf segments, the only recordings with GNSS over the whole drive, twice, the five ETH day recordings once and the two night recordings half.
 A run fails if it crashes, covers less than \SI{90}{\percent} of the recording or has an ATE above three times the median of all pipelines on that recording; a failed run is scored with 1.5 times the worst valid value of that recording.
 A pipeline counts as better only if its score is lower by more than the run-to-run spread.
@@ -181,6 +181,7 @@ We therefore tuned once more with a robust objective, the mean over camera--IMU 
 The selected configuration, called \emph{robust~2} in the following, reaches a weighted score of \SI{0.120}{m} over all eleven recordings with the principal point from GNSS, against \SI{0.130}{m} for the weighted configuration and \SI{0.140}{m} for the default under the same objective, and \SI{0.092}{m} on Dübendorf (\SI{-4.2}{\percent}), without a failed run.
 Its margin on Dübendorf is of the order of the offset sensitivity, and variants without any mechanism reach \SIrange{0.120}{0.127}{m} (\cref{sec:results-turns}), so on new recordings \SIrange{0.12}{0.13}{m} is the honest expectation.
 
+\chgon
 \section{Odometry Against the Goals}
 \label{sec:results-localization}
 % Storyline v1.2 (30 Dec 2026). The results against S1, S2 and S4 moved word for word to app:first-requirements.
@@ -213,6 +214,7 @@ A better result after an outage therefore needs a heading reference rather than 
 Over \SI{10}{m}, the median error of robust~2 is \SIrange{0.080}{0.098}{m} on the four Dübendorf segments, \SI{0.102}{m} on the sidewalk, \SI{0.107}{m} on the bike lane, \SI{0.123}{m} on the airfield at night, \SIrange{0.176}{0.192}{m} on city streets, \SI{0.195}{m} in the hangar and \SI{0.215}{m} on the crowded square~\cite{autobike2026finalprep}.
 The odometry is thus about twice as accurate on open ground as in the city.
 
+\chgoff
 \paragraph{Error sources.}
 % details: appendix (K135, K141, K193-K199)
 Turns are the largest remaining error source: the median error of the 101 turn segments is \SI{0.22}{m}, twice that of the straight segments (\SI{0.11}{m}), as a random heading error per turn that grows with the rotation rate; none of 14 pre-registered changes to the front end and the weighting reduced it (\cref{sec:results-turns}).
@@ -295,7 +297,7 @@ The degradations are synthetic, with static drops and no refraction, so they do 
 \section{Elevation Map from Stereo Depth}
 \label{sec:results-elevation}
 % Storyline v1.2 (30 Dec 2026). The pre-registered tests and the exploratory analyses moved word for word to app:first-map-test.
-For the second task of the LiDAR, we built the elevation map from the stereo depth of the camera instead of the LiDAR points, offline (\cref{sec:impl-elevation}), and compared it with the LiDAR map of the same instants.
+\chg{For the second task of the LiDAR, we built the elevation map from the stereo depth of the camera instead of the LiDAR points, offline (\cref{sec:impl-elevation}), and compared it with the LiDAR map of the same instants.}
 
 \paragraph{Is the pose good enough for the map?}
 % K201; details in the appendix
@@ -303,6 +305,7 @@ Fusing the same LiDAR points once with the DLIO pose and once with the Basalt po
 The Basalt map differs from the DLIO map by \SIrange{0.05}{0.21}{m} in the median height, far above the noise floor of \SIrange{0.002}{0.010}{m}, but almost all of it is a tilt of the whole map by \SIrange{1.4}{3.5}{\degree}; with the plane removed, the two maps agree within \SIrange{0.004}{0.009}{m} in a window of \SI{3}{s} and \SI{5}{m}.
 A tilt fakes a slope but no step, so for a map that reaches only a few meters the Basalt pose is sufficient once the camera mounting is known (\cref{sec:results-map-pose}).
 
+\chgon
 \paragraph{A first test against the LiDAR map.}
 % K203, K206, K242-K263; details and tables in app:first-map-test
 Before the goals of \cref{sec:goals} existed, we tested the camera map with pre-registered criteria that ask whether it is as good as a LiDAR map: cell by cell in four studies, and as the planner sees it against a LiDAR map built from only every second scan (\cref{app:first-map-test}).
@@ -383,3 +386,4 @@ For the planner the phantoms decide whether the map is usable: every phantom is 
 In the morning state the phantoms cover between a fifth and more than half of the area ahead that the LiDAR knows, in the afternoon state \SIrange{6}{11}{\percent}.
 Over all recordings of the first test, the camera map blocked the track that the bicycle rode next in \SI{70}{\percent} of the instants, against \SI{26}{\percent} for the LiDAR map (\cref{app:first-map-test}).
 The camera map of this camera is therefore safe when the calibration is intact, but not yet usable for the planner without a check of the calibration at every start, and it stays limited at distance by the short baseline (\cref{sec:disc-limits}).
+\chgoff

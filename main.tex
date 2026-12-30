@@ -29,6 +29,13 @@
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 
 % Placeholder for values that still have to be filled in or confirmed
+% Change marking (Marko, 30 Dec 2026): text changed by Claude since commit 77a68c6 is red in the PDF.
+% \chg{...} marks sentences, \chgon ... \chgoff marks blocks. Before submission: \showchangesfalse (then nothing is colored).
+\newif\ifshowchanges
+\showchangestrue
+\newcommand{\chgon}{\ifshowchanges\color{red}\fi}
+\newcommand{\chgoff}{\ifshowchanges\normalcolor\fi}
+\newcommand{\chg}[1]{{\chgon #1}}
 \newcommand{\tbd}[1]{\colorbox{yellow!50}{\strut TBD: #1}}
 
 \begin{document}

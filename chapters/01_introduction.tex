@@ -25,8 +25,9 @@ A vehicle that has to be competitive with conventional shared bicycles therefore
 
 \paragraph{Why vision.}
 The stereo camera is already on the bicycle, needs no moving parts and costs about half as much as the LiDAR, at a list price of USD~679~\cite{luxonis2026oakdproshop}.
-If it can take over both tasks of the LiDAR, the LiDAR can be removed, and the computing load of the remaining pipeline decides whether the expensive onboard computer can be replaced by a low-cost ARM board as well (\cref{sec:portability}, \cref{app:rk3588}).
+\chg{If it can take over both tasks of the LiDAR, the LiDAR can be removed, and the computing load of the remaining pipeline decides whether the expensive onboard computer can be replaced by a low-cost ARM board as well (\cref{sec:portability}, \cref{app:rk3588}).}
 
+\chgon
 \section{Problem Statement and Research Question}
 % Storyline v1.2 (Marko, 30 Dec 2026): two equal parts, odometry and elevation map; low-cost hardware as a constraint and an outlook.
 To remove the LiDAR, the stereo camera has to take over its two tasks: the localization, through stereo visual-inertial odometry (VIO) instead of DLIO, and the elevation map, through stereo depth instead of the LiDAR points.
@@ -47,27 +48,28 @@ The move itself was not carried out and remains an outlook.
   \item Does the elevation map from stereo depth reach its goals, and what limits it? (\cref{ch:evaluation,ch:discussion})
 \end{enumerate}
 
+\chgoff
 \section{Contributions}
 % Draft 25 Nov (web chat) from the knowledge base; numbers are those already used in ch4-ch7.
 This thesis contributes:
 \begin{itemize}
-  \item goals for the two tasks of the LiDAR, derived from what the bicycle does with the pose and with the elevation map, and system- and sensor-level requirements including portability to low-cost ARM hardware as a fixed requirement (\cref{ch:requirements,ch:camera});
+  \item \chg{goals for the two tasks of the LiDAR, derived from what the bicycle does with the pose and with the elevation map, and system- and sensor-level requirements including portability to low-cost ARM hardware as a fixed requirement (\cref{ch:requirements,ch:camera});}
   \item a literature-based selection of stereo VIO pipelines from three comparison studies, with knock-out criteria for computing platform and licence, which narrows the field to ORB-SLAM3, Basalt and OKVIS2 (\cref{ch:selection});
   \item a reproducible benchmark of ORB-SLAM3 and Basalt on EuRoC on an x86 reference computer and on the Jetson AGX Orin, with all build fixes documented (\cref{sec:benchmark,sec:build});
   \item own recordings of the bicycle with LiDAR, camera, IMU and GNSS, and a fair comparison protocol with separate tuning and held-out recordings and DLIO as an independent reference, on which Basalt was selected (\cref{ch:evaluation,sec:reevaluation});
   \item the identification of errors in the data chain that were larger than any difference between the pipelines: a stereo pairing offset, a crash of ORB-SLAM3 on IMU dropouts, and a stereo calibration error to which the scale reacts by \SIrange{6}{8}{\percent} per pixel (\cref{sec:tuning,sec:calib-sync});
-  \item a cross-validated tuning protocol showing which part of the error parameters can remove and which part only the calibration can, with an overview of every measure tried and its effect (\cref{sec:tuning,tab:tuning-overview});
+  \item \chg{a cross-validated tuning protocol showing which part of the error parameters can remove and which part only the calibration can, with an overview of every measure tried and its effect (\cref{sec:tuning,tab:tuning-overview});}
   \item a ROS~2 node for Basalt integrated into the bicycle's stack, running live at \SI{30}{Hz} with a latency analysis of the whole chain (\cref{sec:basalt-node,sec:results-live-stack});
-  \item an elevation map from the camera's stereo depth, tested per obstacle against three safety goals with the LiDAR map as the reference, and the finding that the result depends on the state of the stereo calibration, which changed within one day (\cref{sec:results-elevation});
+  \item \chg{an elevation map from the camera's stereo depth, tested per obstacle against three safety goals with the LiDAR map as the reference, and the finding that the result depends on the state of the stereo calibration, which changed within one day (\cref{sec:results-elevation});}
   \item an assessment of how far the camera hardware limits the accuracy, with the options for a replacement (\cref{ch:camera,ch:discussion}).
 \end{itemize}
 
 \section{Outline}
 \Cref{ch:background} introduces the AutoBike, the principles of visual-inertial and LiDAR-inertial odometry and the metrics used.
-\Cref{ch:requirements} derives the goals for the two tasks of the LiDAR and the system-level requirements from the application.
+\chg{\Cref{ch:requirements} derives the goals for the two tasks of the LiDAR and the system-level requirements from the application.}
 \Cref{ch:selection} selects the candidate pipelines from the literature, benchmarks them on EuRoC and re-evaluates them on our own recordings.
 \Cref{ch:camera} checks the OAK-D Pro W PoE against the sensor-level requirements.
 \Cref{ch:implementation} describes the hardware, the integration, the calibration and the tuning on the bicycle.
-\Cref{ch:evaluation} reports the comparison of four pipelines, the odometry against its goals, the live tests in the full stack and the elevation map from stereo depth against its goals.
+\chg{\Cref{ch:evaluation} reports the comparison of four pipelines, the odometry against its goals, the live tests in the full stack and the elevation map from stereo depth against its goals.}
 \Cref{ch:discussion} discusses whether the camera can replace the LiDAR and what limits the accuracy, and \cref{ch:conclusion} answers the research question and gives an outlook.
-The appendices document the details that the chapters summarize: the benchmark and the problems of the first choice, the calibration checks and parameter searches, the earlier comparisons, the results against the first version of the accuracy targets, the first tests of the elevation map and the GNSS analysis.
+\chg{The appendices document the details that the chapters summarize: the benchmark and the problems of the first choice, the calibration checks and parameter searches, the earlier comparisons, the results against the first version of the accuracy targets, the first tests of the elevation map and the GNSS analysis.}
