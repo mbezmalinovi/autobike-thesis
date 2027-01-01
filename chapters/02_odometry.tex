@@ -116,7 +116,7 @@ On the recording that ends at its starting point, DLIO closed the loop with a di
 We use two standard metrics for a trajectory~\cite{zhang2018tutorial}.
 The relative pose error (RPE) says how accurate the estimate is locally \chg{(\cref{fig:rpe}): the VIO is aligned to DLIO over the first \SI{3}{m} of a segment, and the RPE is the distance between the two after \SI{10}{m}.}
 \chg{Its part along the path shows a scale error, its part across the path a heading error.}
-\chg{The value of a recording is the median over its segments.}
+\chg{The value of a recording is the median over its segments and over its repeated runs.}
 It is the main metric to compare pipelines and configurations.
 \chg{DLIO itself has an RPE of \SI{0.08}{m} against GNSS on the four Dübendorf rides, so it is accurate enough as the reference for this metric.}
 \chg{Over a whole ride the two deviate by \SIrange{0.57}{4.24}{m}, because DLIO drifts; it is no reference for the global error.}
@@ -147,6 +147,7 @@ The absolute trajectory error (ATE) says how well the whole ride holds together:
 
 \chg{The computing time is the time per frame when a pipeline processes a recording as fast as possible on four cores of the Jetson; real time requires less than the frame period of \SI{33.3}{ms}.}
 \chg{A run counts as failed if the pipeline crashes, if its output has outages, defined as poses for less than \SI{90}{\percent} of the recording, or if it diverges, defined as an ATE above three times the median of all pipelines on that recording~\cite{autobike2026nightprotocol}.}
+\chg{In the RPE of a pipeline, a failed run counts with 1.5 times the worst valid value of that recording.}
 
 \paragraph{Test of O1 and O2.}
 We simulated GNSS outages on the four airfield rides of 24~November~\cite{autobike2026outages,autobike2026alongcross}.
@@ -162,7 +163,7 @@ At 166 start points, position and heading of the odometry are fitted to the GNSS
 \chgd{Visual odometry (VO) estimates the motion of a camera from how points of the scene move between consecutive images.}
 \chgd{An IMU measures rotation rate and acceleration; it follows fast motion, but a position computed from it alone drifts quickly.}
 \chgd{Visual-inertial odometry (VIO) combines the two: the IMU bridges the time between two images and gives the direction of gravity, which bounds roll and pitch, and the images keep the IMU from drifting~\cite{forster2017preintegration,hesch2014consistency}.}
-\chgd{In our measurement the error of the selected pipeline more than doubled without the IMU, and 9 of 33 runs failed (\cref{tab:tuning-overview}).}
+\chgd{In our measurement the error of the selected pipeline more than doubled without the IMU, and 9 of 33 runs failed\chg{, three runs on each of the eleven recordings} (\cref{tab:tuning-overview}).}
 
 We chose stereo over a single camera because a single camera observes the metric scale only through the IMU, which fails during straight driving at constant speed, the typical motion of a ground vehicle~\cite{wu2017vinsonwheels}; a stereo camera measures the depth of a landmark directly from the disparity between the two images~\cite{qin2018vinsmono}.
 Learning-based methods such as DROID-SLAM need a GPU and CUDA~\cite{teed2021droid,teed2023dpvo} \chg{and were excluded, because the solution must not depend on software that exists only for NVIDIA hardware (\cref{sec:portability}).}
@@ -182,34 +183,45 @@ The literature favored ORB-SLAM3~\cite{campos2021orbslam3}, the most accurate pi
 On recordings of the bicycle, ORB-SLAM3 showed problems that neither the studies nor the EuRoC benchmark~\cite{burri2016euroc} had shown: it needed more than the frame period per frame, became usable only \SIrange{22}{32}{s} after the first image and crashed on gaps in the IMU stream.
 
 \chg{We therefore ran all four on the eleven recordings~\cite{autobike2026nightprotocol}.}
+% Run counts: results/2026-11-25_night_complete/summary.md, 'Completeness' (Basalt, ORB-SLAM3, OpenVINS 33 + 33 + 33; OKVIS2 29 + 29 + 25).
+% The reason for OKVIS2's missing repetitions is inferred from the protocol (queue in waves, 'missing time cuts repetitions evenly') and its speed; it is not written down.
+\chg{Each pipeline ran three times on every recording, at each of three shifts of the right principal point (0, 0.3 and \SI{0.6}{px}): $11 \times 3 \times 3 = 99$ runs.}
+\chg{The shifts cover the sub-pixel error of the stereo calibration (\cref{sec:calib-sync}); each recording is scored with the shift that is best on the other ten.}
+\chg{OKVIS2 has 83 runs: one run takes about five times the length of the recording, and not all repetitions finished.}
 \Cref{tab:complete} shows the result.
 
 % Time per frame = frame period / real-time factor of results/2026-11-25_night_complete/summary.md ('4-core timing', Clausius and Dübendorf 1):
 % Basalt 2.08-2.43 -> 13.7-16.0 ms, OKVIS2 0.19-0.21 -> 159-175 ms, ORB-SLAM3 0.46-0.60 -> 56-72 ms, OpenVINS 1.39-1.51 -> 22-24 ms (K277: Basalt 14-16 ms).
 \begin{table}[H]
   \centering\small
-  \caption{Comparison of four VIO pipelines on eleven recordings: \chg{RPE over \SI{10}{m} against DLIO} (weighted, leave-one-out choice of the calibration shift), failed runs and \chg{time per frame on four cores of the Jetson (frame period \SI{33.3}{ms})}.}
+  \caption{Comparison of four VIO pipelines on eleven recordings: \chg{RPE over \SI{10}{m} against DLIO} (weighted, leave-one-out choice of the calibration shift), \chg{ATE against DLIO of the runs with a trajectory (ORB-SLAM3: nine of the eleven recordings)}, failed runs and \chg{time per frame on four cores of the Jetson (frame period \SI{33.3}{ms})}.}
   \label{tab:complete}
-  \begin{tabular}{lSccl}
+  % ATE: results/2026-11-25_night_complete/sensitivity/no_penalty.md, table 'Leave-one-out calibration offset' (K276; the values of deck slide 36).
+  \begin{tabular}{lSSccl}
     \toprule
-    Pipeline & {\chg{RPE over \SI{10}{m} (\si{m})}} & Failed runs & \chg{Time per frame (\si{ms})} & License \\
+    Pipeline & {\chg{RPE over \SI{10}{m} (\si{m})}} & {\chg{ATE (\si{m})}} & Failed runs & \chg{Time per frame (\si{ms})} & License \\
     \midrule
-    Basalt & 0.181 & 0 / 99 & \chg{14 -- 16} & BSD-3 \\
-    OKVIS2 & 0.458 & 11 / 83 & \chg{159 -- 175} & BSD-3 \\
-    ORB-SLAM3 & 0.512 & 36 / 99 & \chg{56 -- 72} & GPL-3.0 \\
-    OpenVINS & 0.563 & 37 / 99 & \chg{22 -- 24} & GPL-3.0 \\
+    Basalt & 0.181 & \chg{2.17} & 0 / 99 & \chg{14 -- 16} & BSD-3 \\
+    OKVIS2 & 0.458 & \chg{12.23} & 11 / 83 & \chg{159 -- 175} & BSD-3 \\
+    ORB-SLAM3 & 0.512 & \chg{3.71} & 36 / 99 & \chg{56 -- 72} & GPL-3.0 \\
+    OpenVINS & 0.563 & \chg{9.51} & 37 / 99 & \chg{22 -- 24} & GPL-3.0 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Basalt has the lowest error, failed in none of its runs and \chg{is the only pipeline that needs less than half the frame period per frame.}
+\chg{Basalt has the lowest RPE and the lowest ATE, failed in none of its runs and is the only pipeline that needs less than half the frame period per frame.}
 Its license also allows closed commercial use, which GPL-3.0 does not~\cite{repolicences2026}.
 % K178, K179, K185, K276, K277 (docs/knowledge.md)
 \chgon
 The other pipelines failed for three reasons~\cite{autobike2026journal}.
 OKVIS2 diverged: on three of the four Dübendorf rides it kept tracking, but its ATE reached \SIrange{13}{36}{m}.
 ORB-SLAM3 crashed in every run on two recordings, on one of them at an image without an IMU sample, for which it cannot preintegrate the IMU.
-ORB-SLAM3 and OpenVINS started late on two recordings: they initialize only once the bicycle moves and delivered their first pose \SIrange{13}{29}{s} after the start.
+% K178: first pose within 0.4 s of the moment the bicycle moves off, after 16 s and 29 s of standstill (footpath LEE, airfield at night).
+% Basalt: initialization from the accelerometer at the first frame (sec:basalt-node).
+ORB-SLAM3 and OpenVINS started late on the two recordings that begin with a long standstill, of \SI{16}{s} and \SI{29}{s}: their first pose came only when the bicycle moved off.
+The cause is the IMU: before their first pose, both estimate the gravity direction, the IMU biases and the velocity, and they need motion for it.
+ORB-SLAM3 estimates them from the first seconds of motion~\cite{campos2021orbslam3}; OpenVINS waits until the IMU measures motion above a threshold~\cite{geneva2020openvins}.
+Basalt takes the gravity direction from the accelerometer at the first image and starts at once (\cref{sec:basalt-node}).
 OpenVINS also diverged in further runs, within seconds of its first pose.
 \chgoff
 Basalt is not the most accurate pipeline on every recording: \chg{ORB-SLAM3 is more accurate on three of the eleven.}
@@ -246,7 +258,7 @@ All other changes were small, without effect or made the result worse.
     \multicolumn{2}{@{}l}{\emph{\chg{B.} Other changes}} \\
     Parameter searches without the robust objective & \SIrange{-9}{-18}{\percent} on the tuning recordings, at most \SI{-2.5}{\percent} \chg{on the test recordings} \\
     Accelerometer scale, time offset, 14 changes against the error in turns, gyroscope noise & no effect \\
-    Without the IMU (visual odometry) & \SI{0.41}{m}, 9 of 33 runs failed \\
+    Without the IMU (visual odometry) & \SI{0.41}{m}, 9 of 33 runs failed \chg{(eleven recordings, three runs each)} \\
     \chg{Infrared flood light at night} & \chg{\SI{0.32}{m} instead of \SI{0.82}{m} on a night loop} \\
     Infrared dot projector at night & \chg{\SI{3.12}{m} on the same loop:} scale error that the pipeline does not detect \\
     \bottomrule
