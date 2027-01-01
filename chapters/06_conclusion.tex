@@ -3,10 +3,10 @@
 \label{ch:conclusion}
 
 \section{Conclusion}
-This thesis asked whether the existing stereo camera of the autonomous bicycle can replace its LiDAR, and what this requires of the computer.
+\chg{This thesis asked whether the camera can replace the LiDAR of the autonomous bicycle on low-cost hardware.}
 
 \paragraph{Q1, odometry.}
-Basalt is the best suited pipeline: in a comparison of four open-source pipelines on eleven own recordings it had the lowest local error, no failed run and the largest computing margin.
+Basalt is the best suited pipeline: in a comparison of four open-source pipelines on eleven \chg{recordings of the bicycle} it had the lowest local error, no failed run and the largest computing margin.
 Three measures lowered its error over \SI{10}{m} from \SI{0.181}{m} to \SI{0.120}{m}.
 After a GNSS outage of \SI{60}{m} on open ground, its median error stays within \SI{1.5}{m} along and \SI{2.15}{m} across the path, while the 95th percentile of the lateral error exceeds its limit after \SI{50}{m}.
 The camera can take over the localization within these limits.
@@ -20,7 +20,7 @@ The camera can provide a safe elevation map only while its stereo calibration is
 \paragraph{Q3, computing.}
 \chg{In real time the VIO needs about 3.5 of the twelve cores of the Jetson and the whole pipeline about five.}
 \chg{Scaled by the clock frequency, this corresponds to about 2.2 and 3.2 of the four large cores of a low-cost board.}
-The VIO fits such a board; for the whole pipeline this is an estimate that has not been measured on the board.
+\chg{The camera-based odometry needs more computing than the LiDAR-based one, but the VIO fits such a board, and the whole pipeline would fill most of its large cores.}
 
 The camera therefore does not yet replace the LiDAR completely.
 The same two properties of the camera limit both tasks: a stereo calibration that changes, and a baseline of \SI{7.5}{cm} that leaves distant points less than two pixels of disparity.

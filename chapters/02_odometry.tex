@@ -1,5 +1,9 @@
 % Separate draft, 31 Dec 2026. Sources of the text: 654a219 ch2 (VIO, DLIO), ch3 (goals, metrics), ch4 (selection),
 % ch6 (tuning, node), ch7 (protocol, comparison, goals, live, robustness). Numbers unchanged.
+% 1 Jan 2027: Marko's comments on pp. 4-9 implemented (red): the evaluation method now comes before the approach,
+% GNSS table, recording weights, RPE figure, time per frame instead of the real-time factor, failure causes of the
+% other pipelines. Dani's comment on the explanation of VIO implemented (blue). Numbers from the old text and the
+% sources named in the comments; nothing newly measured.
 \chapter{Odometry}
 \label{ch:odometry}
 \label{ch:selection}
@@ -11,8 +15,9 @@ This chapter answers Q1: whether stereo VIO can replace DLIO for the localizatio
 \label{sec:goals}
 % TODO Dani (written on the old version in Overleaf, 1 Jan; still applies, also for Section 3.1): Add illustrations. To do for Dani. Use the illustrations from PowerPoint
 \label{ch:requirements}
-The requirements follow from what the bicycle needs the pose for, not from the accuracy of the LiDAR.
-RTK-GNSS does not correct the pose itself: a filter re-estimates the alignment between the odometry and the GNSS frame on every accepted fix and moves the upcoming waypoints accordingly~\cite{autobike2026teamcode}.
+\chg{The requirements follow from what the bicycle needs the pose for.}
+% K209, K268: the filter is the team's gnss_ekf_node.py, state = transform odom -> ENU (three translations and yaw).
+RTK-GNSS does not correct the pose itself: \chg{an extended Kalman filter (EKF)} re-estimates the alignment between the odometry and the GNSS frame on every accepted fix and moves the upcoming waypoints accordingly~\cite{autobike2026teamcode,autobike2026gnsshandling}.
 The pose used by the controller and the maps is therefore always the odometry, and GNSS bounds its drift only through the waypoints.
 While GNSS is missing, the waypoints are not moved, and every error of the odometry shifts them against the real path by the same amount.
 A waypoint that has drifted off the path, for example into a wall, cannot be reached any more.
@@ -24,7 +29,7 @@ Along the path, an intermediate waypoint counts as reached within \SI{1.5}{m}~\c
 Across the path, the limit follows from how far a waypoint may move sideways before the bicycle can no longer reach it; we set it to \SI{2.15}{m} (O2) \tbd{Dani, OP-249: derivation}.
 Two further requirements follow from the stack that uses the pose: the controller reads the pose 20 times per second~\cite{nav2controllerserver,autobike2026teamcode}, and the odometry must not fail without this being detected.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering\small
 \caption{Requirements for the odometry.}
 \label{tab:goals}
@@ -40,29 +45,119 @@ O4 & Robustness & No undetected failure & Detected failures are handled by the b
 \end{tabularx}
 \end{table}
 
-\section{Approach}
-\label{sec:approach-odometry}
+\section{Evaluation Method}
+\label{sec:protocol}
+\label{sec:metrics}
+\label{ch:evaluation}
+% Marko, 1 Jan: the evaluation method has to come before the results of the pipeline comparison, as in the final presentation.
 
-\subsection{The Benchmark: DLIO and GNSS}
+\paragraph{Recordings.}
+All recordings were made with the rollout bicycle pushed by hand, motors off, with the camera at $640 \times 400$ pixels and \SI{30}{fps}, its IMU at about \SI{400}{Hz}, the LiDAR at \SI{10}{Hz} for DLIO and the GNSS receiver with RTK corrections (\cref{tab:recordings}).
+\chg{The pipelines process these recordings offline; the selected pipeline was then also replayed in real time and run live in the full stack.}
+
+% Weights: docs/decisions/2026-11-25_night_protocol.md (Marko, 25 Nov, OP-135): Dübendorf 2.0, ETH day 1.0, night 0.5.
+% Reasons documented there: Dübendorf = the only recordings with GNSS over the whole ride; night = less relevant than daytime operation.
+% 'Most likely operating case' is Marko's wording of 1 Jan 2027.
+\chg{The recordings cover three types of route, and averages over them are weighted by how relevant the type is for operation~\cite{autobike2026nightprotocol}.}
+% Route type of the Dübendorf rides: panel title of figures/outage_dlio_vs_basalt.png ('airfield, village, fields').
+\chg{The four rides at Dübendorf, by day across the airfield, a village and fields and with GNSS over the whole ride, are the most likely operating case and count twice.}
+\chg{The five rides through the ETH city center, at midday on a busy day and with up to \SI{43}{\percent} of a ride without an RTK solution, count once.}
+\chg{The two night rides, one of them through a hangar without GNSS, count half.}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Recordings for the odometry. Path lengths from DLIO.}
+  \label{tab:recordings}
+  \begin{tabularx}{\textwidth}{@{}P{2.3cm}LP{1.0cm}P{2.3cm}P{2.4cm}P{1.2cm}@{}}
+    \toprule
+    \textbf{Date} & \textbf{Place} & \textbf{Rides} & \textbf{Path per ride} & \textbf{Light} & \chg{\textbf{Weight}} \\
+    \midrule
+    19~November & Airfield, one ride through a hangar & 2 & \SIlist{281;305}{m} & night & \chg{0.5} \\
+    20~November & ETH city center: streets, sidewalk, bike lane, crowded square & 5 & \SIrange{193}{461}{m} & \chg{midday} & \chg{1} \\
+    24~November & Dübendorf\chg{: airfield, village, fields} & 4 & \SIrange{346}{603}{m} & late afternoon & \chg{2} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% Values: results/2026-12-06_missing_rates/gnss_accuracy_rides.csv and gnss_gaps.csv (K208), hangar accuracy K137.
+\chgon
+\Cref{tab:gnss} describes the GNSS during the recordings.
+At Dübendorf the receiver saw 25 to 28 satellites and never lost the RTK solution for more than \SI{3}{m}.
+In the city center it saw 13 to 20 satellites, and the longest gap without an RTK solution was \SI{62}{m}.
+\chgoff
+
+\begin{table}[H]
+  \centering\small\chgon\setlength{\tabcolsep}{4.5pt}
+  \caption{GNSS during the recordings, as ranges over the rides~\cite{autobike2026missingrates}: mean number of satellites (hangar: median), share of the positions without an RTK solution, median of the horizontal accuracy reported by the receiver, and mean and longest gap without an RTK solution. The RTK solution was fixed for at most \SI{1.4}{\percent} of a ride and float otherwise.}
+  \label{tab:gnss}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Recordings & Satellites & No RTK & Accuracy & Mean gap & Longest gap \\
+    \midrule
+    Dübendorf (4 rides) & 25--28 & \SIrange{0.1}{5.6}{\percent} & \SIrange{0.01}{0.06}{m} & \SIrange{0.4}{2.9}{m} & \SI{3.0}{m} \\
+    City center (5 rides) & 13--20 & \SIrange{3.5}{43.2}{\percent} & \SIrange{0.11}{0.36}{m} & \SIrange{0.8}{4.2}{m} & \SI{62.0}{m} \\
+    Airfield at night & 25 & \SI{1.0}{\percent} & \SI{0.02}{m} & \SI{0.9}{m} & \SI{1.4}{m} \\
+    Hangar at night & 9 & \SI{60.3}{\percent} & -- & -- & \SI{211}{m} (inside) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Reference.}
 \label{sec:dlio}
 DLIO registers each LiDAR scan directly against a local map of keyframes and corrects the motion distortion of the scan with the IMU~\cite{chen2023dlio}.
 It is an odometry, not a SLAM system: its map is local and it closes no loops, so it drifts with the distance travelled.
 On the bicycle it receives no GNSS input.
-It is what the camera has to replace and therefore the benchmark of this chapter; it also serves as the reference trajectory (\cref{sec:protocol}).
-The second reference is the RTK-GNSS receiver, which measures absolute positions; its solution is most accurate when it is fixed and less accurate when it is float.
+\chg{It is what the camera has to replace, and it is the reference for every recording, because it is available over the whole length of every ride, while GNSS has gaps (\cref{tab:gnss}).}
+On the recording that ends at its starting point, DLIO closed the loop with a distance of \SI{0.18}{m} after \SI{304}{m}.
+\chg{GNSS is the second reference, on the four Dübendorf rides only.}
+
+\paragraph{Metrics.}
+We use two standard metrics for a trajectory~\cite{zhang2018tutorial}.
+The relative pose error (RPE) says how accurate the estimate is locally\chg{: estimate and reference are aligned at the start of a segment, and the error is the horizontal distance between them after \SI{10}{m} of travel (\cref{fig:rpe}).}
+\chg{The value of a recording is the median over its segments.}
+\chg{Unless stated otherwise, the RPE is computed against DLIO.}
+It is the main metric to compare pipelines and configurations.
+\chg{The RPE of DLIO itself, against GNSS on the four Dübendorf rides, is \SI{0.08}{m}, while the two trajectories deviate globally by \SIrange{0.57}{4.24}{m}.}
+\chg{DLIO is therefore accurate enough as a reference for the local error, but not for the global one: as an odometry that keeps only a local map, it drifts with the distance.}
+The absolute trajectory error (ATE) says how well the whole ride holds together: the estimated trajectory is fitted to the reference as a whole, and the ATE is the root mean square of the distances that remain.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[>=stealth]
+    \draw[thick] (0,0) .. controls (2.2,0.55) and (4.2,0.15) .. (6.5,0.9) node[right,font=\small] {reference (DLIO)};
+    \draw[thick,dashed] (0,0) .. controls (2.2,0.8) and (4.2,0.9) .. (6.3,2.0) node[right,font=\small] {estimate (VIO)};
+    \fill (0,0) circle[radius=0.06];
+    \node[left,font=\small,align=right] at (-0.1,0) {start of\\the segment};
+    \fill (6.5,0.9) circle[radius=0.06];
+    \fill (6.3,2.0) circle[radius=0.06];
+    \draw[<->,thick] (6.475,1.03) -- (6.325,1.87) node[midway,right,font=\small] {RPE};
+    \draw[|<->|] (0,-0.6) -- (6.5,-0.6) node[midway,below,font=\small] {\SI{10}{m} travelled};
+  \end{tikzpicture}
+  \caption{\chg{Relative pose error (RPE) over \SI{10}{m}: estimate and reference start a segment at the same pose; the RPE is the distance between them after \SI{10}{m}.}}
+  \label{fig:rpe}
+\end{figure}
+
+\chg{The computing time is the time per frame when a pipeline processes a recording as fast as possible on four cores of the Jetson; real time requires less than the frame period of \SI{33.3}{ms}.}
+\chg{A run counts as failed if the pipeline crashes, if its output has outages, defined as poses for less than \SI{90}{\percent} of the recording, or if it diverges, defined as an ATE above three times the median of all pipelines on that recording~\cite{autobike2026nightprotocol}.}
+
+\paragraph{Test of O1 and O2.}
+We simulated GNSS outages on the four airfield rides of 24~November~\cite{autobike2026outages,autobike2026alongcross}.
+At 166 start points, position and heading of the odometry are fitted to the GNSS track over the preceding \SI{50}{m}; GNSS is then switched off, and the error to GNSS is measured after a given distance, split along and across the direction of travel.
+\dani{review this test}
+
+\section{Approach}
+\label{sec:approach-odometry}
 
 \subsection{Why Stereo Visual-Inertial Odometry}
 \label{sec:vio-principle}
-% TODO Dani (written on the old version in Overleaf, 1 Jan, on the explanation of VIO; the new text is shorter, please check): One can explain it more simply.
-A camera alone observes landmarks in the scene as image features; their motion between images constrains the change of pose (visual odometry, VO).
-An IMU measures angular rate and acceleration at a high rate and predicts the motion between two images, but its integrated position drifts quickly.
-A visual-inertial odometry combines both in one estimator, whose state contains pose, velocity and the IMU biases~\cite{forster2017preintegration}.
-We chose VIO over VO for two reasons.
-The IMU predicts the motion between two images, and gravity bounds roll and pitch~\cite{hesch2014consistency}.
-Our own measurement confirms it: without the IMU the error of the selected pipeline more than doubled, and 9 of 33 runs failed (\cref{tab:tuning-overview}).
+% Dani (1 Jan, on the old version): 'One can explain it more simply.' Implemented in blue.
+\chgd{Visual odometry (VO) estimates the motion of a camera from how points of the scene move between consecutive images.}
+\chgd{An IMU measures rotation rate and acceleration; it follows fast motion, but a position computed from it alone drifts quickly.}
+\chgd{Visual-inertial odometry (VIO) combines the two: the IMU bridges the time between two images and gives the direction of gravity, which bounds roll and pitch, and the images keep the IMU from drifting~\cite{forster2017preintegration,hesch2014consistency}.}
+\chgd{In our measurement the error of the selected pipeline more than doubled without the IMU, and 9 of 33 runs failed (\cref{tab:tuning-overview}).}
 
 We chose stereo over a single camera because a single camera observes the metric scale only through the IMU, which fails during straight driving at constant speed, the typical motion of a ground vehicle~\cite{wu2017vinsonwheels}; a stereo camera measures the depth of a landmark directly from the disparity between the two images~\cite{qin2018vinsmono}.
-Learning-based methods such as DROID-SLAM need a GPU and CUDA~\cite{teed2021droid,teed2023dpvo} and were excluded by the constraint of \cref{sec:portability}.
+Learning-based methods such as DROID-SLAM need a GPU and CUDA~\cite{teed2021droid,teed2023dpvo} \chg{and were excluded, because the solution must not depend on software that exists only for NVIDIA hardware (\cref{sec:portability}).}
 The global position and the heading are not observable from camera and IMU alone~\cite{hesch2014consistency}, so every VIO drifts, like DLIO; both belong to the same class and are compared by their error over a fixed distance.
 
 \subsection{Why Basalt}
@@ -70,136 +165,106 @@ The global position and the heading are not observable from camera and IMU alone
 \label{sec:results-complete}
 Three comparison studies cover the requirements of the bicycle: embedded ARM computers~\cite{jeon2021jetson}, a ground vehicle outdoors~\cite{cremona2022farming} and the run time on Cortex-A76 cores~\cite{yang2026smfvo}.
 They evaluate eight open-source stereo VIO pipelines.
+% Source: 654a219 ch4 (knock-out criteria KO3 ROS 2, KO5 maintenance; decision rule), docs/decisions/2026-11-17_vio_pipeline.md.
+% TODO Marko/Dani: S-MSCKF was dropped for 'no ROS 2' (KO3), but Basalt and ORB-SLAM3 also needed a ROS 2 node of our own. Decide how to state the criterion.
+\chg{Four of them were not pursued: SchurVINS is no longer maintained, S-MSCKF has no ROS~2 support, Kimera-VIO could not initialize in motion on the ground vehicle~\cite{cremona2022farming}, and VINS-Fusion was the least accurate on ARM and the best in none of the studies~\cite{cremona2022farming,yang2026smfvo}.}
+\chg{ORB-SLAM3, Basalt, OKVIS2~\cite{leutenegger2022okvis2} and OpenVINS~\cite{geneva2020openvins} remained.}
 The literature favored ORB-SLAM3~\cite{campos2021orbslam3}, the most accurate pipeline on the ground vehicle, with Basalt~\cite{usenko2020basalt} as the fastest on ARM (\SI{20}{ms} per frame on the Cortex-A76 cores of a Raspberry Pi~5~\cite{yang2026smfvo}).
 On recordings of the bicycle, ORB-SLAM3 showed problems that neither the studies nor the EuRoC benchmark~\cite{burri2016euroc} had shown: it needed more than the frame period per frame, became usable only \SIrange{22}{32}{s} after the first image and crashed on gaps in the IMU stream.
 
-We therefore ran all four candidates that build on the Jetson's CPU, Basalt, ORB-SLAM3, OKVIS2~\cite{leutenegger2022okvis2} and OpenVINS~\cite{geneva2020openvins}, on eleven own recordings under a protocol written before the first result~\cite{autobike2026nightprotocol}.
-All pipelines received identical input.
-A run counts as failed if it crashes, covers less than \SI{90}{\percent} of the recording or has a trajectory error above three times the median of all pipelines on that recording.
+\chg{We therefore ran all four on the eleven recordings~\cite{autobike2026nightprotocol}.}
 \Cref{tab:complete} shows the result.
 
-\begin{table}[htbp]
+% Time per frame = frame period / real-time factor of results/2026-11-25_night_complete/summary.md ('4-core timing', Clausius and Dübendorf 1):
+% Basalt 2.08-2.43 -> 13.7-16.0 ms, OKVIS2 0.19-0.21 -> 159-175 ms, ORB-SLAM3 0.46-0.60 -> 56-72 ms, OpenVINS 1.39-1.51 -> 22-24 ms (K277: Basalt 14-16 ms).
+\begin{table}[H]
   \centering\small
-  \caption{Comparison of four VIO pipelines on eleven recordings: error over \SI{10}{m} against DLIO (weighted, leave-one-out choice of the calibration shift), failed runs and real-time factor on four cores of the Jetson.}
+  \caption{Comparison of four VIO pipelines on eleven recordings: \chg{RPE over \SI{10}{m} against DLIO} (weighted, leave-one-out choice of the calibration shift), failed runs and \chg{time per frame on four cores of the Jetson (frame period \SI{33.3}{ms})}.}
   \label{tab:complete}
   \begin{tabular}{lSccl}
     \toprule
-    Pipeline & {Error over \SI{10}{m} (\si{m})} & Failed runs & Real-time factor & License \\
+    Pipeline & {\chg{RPE over \SI{10}{m} (\si{m})}} & Failed runs & \chg{Time per frame (\si{ms})} & License \\
     \midrule
-    Basalt & 0.181 & 0 / 99 & 2.08 -- 2.43 & BSD-3 \\
-    OKVIS2 & 0.458 & 11 / 83 & 0.19 -- 0.21 & BSD-3 \\
-    ORB-SLAM3 & 0.512 & 36 / 99 & 0.46 -- 0.60 & GPL-3.0 \\
-    OpenVINS & 0.563 & 37 / 99 & 1.39 -- 1.51 & GPL-3.0 \\
+    Basalt & 0.181 & 0 / 99 & \chg{14 -- 16} & BSD-3 \\
+    OKVIS2 & 0.458 & 11 / 83 & \chg{159 -- 175} & BSD-3 \\
+    ORB-SLAM3 & 0.512 & 36 / 99 & \chg{56 -- 72} & GPL-3.0 \\
+    OpenVINS & 0.563 & 37 / 99 & \chg{22 -- 24} & GPL-3.0 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Basalt has the lowest error, failed in none of its runs and is the only pipeline that runs more than twice as fast as real time on four cores.
+Basalt has the lowest error, failed in none of its runs and \chg{is the only pipeline that needs less than half the frame period per frame.}
 Its license also allows closed commercial use, which GPL-3.0 does not~\cite{repolicences2026}.
-Basalt is not the most accurate pipeline on every recording: without the failure rule its lead in the local error shrinks from more than a factor of two to \SI{23}{\percent}, and ORB-SLAM3 is more accurate on three of the eleven recordings.
+% K178, K179, K185, K276, K277 (docs/knowledge.md)
+\chgon
+The other pipelines failed for three reasons~\cite{autobike2026journal}.
+OKVIS2 diverged: on three of the four Dübendorf rides it kept tracking, but its ATE reached \SIrange{13}{36}{m}.
+ORB-SLAM3 crashed in every run on two recordings, on one of them at an image without an IMU sample, for which it cannot preintegrate the IMU.
+ORB-SLAM3 and OpenVINS started late on two recordings: they initialize only once the bicycle moves and delivered their first pose \SIrange{13}{29}{s} after the start.
+OpenVINS also diverged in further runs, within seconds of its first pose.
+\chgoff
+Basalt is not the most accurate pipeline on every recording: \chg{ORB-SLAM3 is more accurate on three of the eleven.}
 It is the only one that tracks every recording from the start and runs faster than real time, so we selected Basalt.
 
 \subsection{What We Changed in Basalt}
 \label{sec:tuning}
 Basalt tracks sparse image patches with an optical-flow front end and optimizes a sliding window of keyframes~\cite{usenko2020basalt}.
-It has no ROS~2 interface, so we wrote a node that connects it to the stack of the bicycle.
-The node pairs the left and right images by time stamp, publishes the pose in the same convention as DLIO, checks every state for plausibility and restarts the pipeline without a jump of the pose if a check fails.
+\chg{Our ROS~2 node connects it to the stack of the bicycle.}
+The node pairs the left and right images by \chg{the time stamp of the image header, which the camera driver derives from the clock of the camera (\cref{sec:basalt-node})}, publishes the pose in the same convention as DLIO, checks every state for plausibility and restarts the pipeline without a jump of the pose if a check fails.
 
 \Cref{tab:tuning-overview} summarizes everything we tried to lower the error; \cref{app:calib-tuning} gives the details.
-Three faults of our own data chain had to be removed before any tuning, and each of them was larger than any difference between the pipelines.
-Three measures then lowered the error on recordings that were not used to choose them.
+\chg{Three measures lowered the error, each confirmed on test recordings that were not used for the tuning.}
 The first is a weighting of distant points: with a baseline of \SI{7.5}{cm} a point at \SI{10}{m} has a disparity of only \SI{1.9}{px}, so its depth is the first to be distorted by a calibration error, and we let such points count less.
 The second corrects the stereo calibration per recording: the horizontal principal point of the right camera is shifted until the speed of the VIO matches the Doppler speed of the GNSS receiver.
 The third is a parameter search with a robust objective.
 All other changes were small, without effect or made the result worse.
 
-\begin{table}[htbp]
+% Marko, 1 Jan: group 'faults in our data chain' removed from this table (ordinary debugging); it stays in \cref{tab:tuning-full}.
+% Night loop of 8 Dec, error over 10 m: infrared off 0.82 m, dots 3.12 m, flood 0.32 m (results/2026-12-08_eval_night/E6_night_vs_day.csv, K243).
+\begin{table}[H]
   \centering\small
-  \caption{What we tried on the odometry, with its effect on the error over \SI{10}{m} against DLIO (eleven recordings, weighted). Only the three measures of group~B build on each other. The complete list is \cref{tab:tuning-full}.}
+  \caption{What we tried on the odometry, with its effect on the \chg{RPE} over \SI{10}{m} against DLIO (eleven recordings, weighted). Only the three measures of \chg{group~A} build on each other. The complete list is \cref{tab:tuning-full}.}
   \label{tab:tuning-overview}
   \begin{tabularx}{\textwidth}{@{}P{6.6cm}L@{}}
     \toprule
     \textbf{Measure} & \textbf{Effect} \\
     \midrule
-    \multicolumn{2}{@{}l}{\emph{A. Faults in our data chain, removed before tuning}} \\
-    Stereo pairs matched by time stamp instead of running number & trajectory was about \SI{35}{\percent} too small; removed \\
-    Patch for IMU dropouts of \SIrange{20}{40}{ms} & ORB-SLAM3 crashed on four of five city recordings; removed \\
-    Right principal point shifted by \SI{+0.9}{px} & error of both pipelines reduced by a factor of about three \\
-    \midrule
-    \multicolumn{2}{@{}l}{\emph{B. Lowered the error, confirmed on held-out recordings}} \\
+    \multicolumn{2}{@{}l}{\emph{\chg{A. Lowered the error, confirmed on test recordings}}} \\
     Weighting of distant points & \SI{0.181}{m} $\rightarrow$ \SI{0.162}{m} (\SI{-10}{\percent}) \\
     Principal point per recording from the GNSS speed & \SI{0.162}{m} $\rightarrow$ \SI{0.131}{m} (\SI{-19}{\percent}) \\
     Robust tuning & \SI{0.131}{m} $\rightarrow$ \SI{0.120}{m} (\SI{-8}{\percent}) \\
     \midrule
-    \multicolumn{2}{@{}l}{\emph{C. Other changes}} \\
-    Parameter searches without the robust objective & \SIrange{-9}{-18}{\percent} on the tuning recordings, at most \SI{-2.5}{\percent} held-out \\
+    \multicolumn{2}{@{}l}{\emph{\chg{B.} Other changes}} \\
+    Parameter searches without the robust objective & \SIrange{-9}{-18}{\percent} on the tuning recordings, at most \SI{-2.5}{\percent} \chg{on the test recordings} \\
     Accelerometer scale, time offset, 14 changes against the error in turns, gyroscope noise & no effect \\
     Without the IMU (visual odometry) & \SI{0.41}{m}, 9 of 33 runs failed \\
-    Infrared dot projector at night & scale error that the pipeline does not detect \\
+    \chg{Infrared flood light at night} & \chg{\SI{0.32}{m} instead of \SI{0.82}{m} on a night loop} \\
+    Infrared dot projector at night & \chg{\SI{3.12}{m} on the same loop:} scale error that the pipeline does not detect \\
     \bottomrule
   \end{tabularx}
 \end{table}
-
-\section{Evaluation Method}
-\label{sec:protocol}
-\label{sec:metrics}
-\label{ch:evaluation}
-
-\paragraph{Recordings.}
-All recordings were made with the rollout bicycle pushed by hand, motors off, with the camera at $640 \times 400$ pixels and \SI{30}{fps}, its IMU at about \SI{400}{Hz}, the LiDAR at \SI{10}{Hz} for DLIO and the GNSS receiver with RTK corrections (\cref{tab:recordings}).
-The pipelines are evaluated offline on these recordings, so every pipeline sees identical data.
-The selected pipeline was then replayed in real time and run live in the full stack.
-
-\begin{table}[htbp]
-  \centering\small
-  \caption{Recordings for the odometry. Path lengths from DLIO.}
-  \label{tab:recordings}
-  \begin{tabularx}{\textwidth}{@{}P{2.3cm}LP{1.6cm}P{2.5cm}P{2.6cm}@{}}
-    \toprule
-    \textbf{Date} & \textbf{Place} & \textbf{Rides} & \textbf{Path per ride} & \textbf{Light} \\
-    \midrule
-    19~November & Airfield, one ride through a hangar & 2 & \SIlist{281;305}{m} & night \\
-    20~November & ETH city center: streets, sidewalk, bike lane, crowded square & 5 & \SIrange{193}{461}{m} & day \\
-    24~November & Dübendorf airfield & 4 & \SIrange{346}{603}{m} & late afternoon \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-\paragraph{Reference.}
-DLIO serves as the reference for the whole length of every recording.
-On the recording that ends at its starting point, DLIO closed the loop with a distance of \SI{0.18}{m} after \SI{304}{m}.
-The RTK solution stayed float on almost all rides and is degraded between buildings, so GNSS is used as a reference only on the four airfield rides of 24~November.
-There, DLIO and GNSS agree within \SI{0.08}{m} over \SI{10}{m}, but deviate globally by \SIrange{0.57}{4.24}{m}; DLIO is therefore accurate enough as a reference for the local error, and neither reference is reliable globally.
-
-\paragraph{Metrics.}
-We use two standard metrics for a trajectory~\cite{zhang2018tutorial}.
-The relative pose error (RPE) says how accurate the estimate is locally: it compares how far and in which direction the estimate and the reference move over a fixed distance, here \SI{10}{m}.
-It is the main metric to compare pipelines and configurations.
-The absolute trajectory error (ATE) says how well the whole ride holds together: the estimated trajectory is fitted to the reference as a whole, and the ATE is the root mean square of the distances that remain.
-
-\paragraph{Test of O1 and O2.}
-We simulated GNSS outages on the four airfield rides of 24~November~\cite{autobike2026outages,autobike2026alongcross}.
-At 166 start points, position and heading of the odometry are fitted to the GNSS track over the preceding \SI{50}{m}; GNSS is then switched off, and the error to GNSS is measured after a given distance, split along and across the direction of travel.
 
 \section{Results}
 \label{sec:results-localization}
 
 \paragraph{Local error.}
-After the three measures of \cref{tab:tuning-overview}, the error over \SI{10}{m} is \SI{0.120}{m}, weighted over the eleven recordings, against \SI{0.181}{m} for the default configuration; on new recordings \SIrange{0.12}{0.13}{m} is the honest expectation, because the last step is of the order of the sensitivity to the camera--IMU time offset.
+After the three measures of \cref{tab:tuning-overview}, the error over \SI{10}{m} is \SI{0.120}{m}, weighted over the eleven recordings, against \SI{0.181}{m} for the default configuration.
 The median error over \SI{10}{m} is \SIrange{0.080}{0.098}{m} on the four airfield rides by day, \SIrange{0.10}{0.11}{m} on the sidewalk and the bike lane, \SIrange{0.176}{0.192}{m} on city streets and \SI{0.215}{m} on the crowded square~\cite{autobike2026finalprep}.
 The odometry is thus about twice as accurate on open ground as in the city.
 Turns are the largest remaining error source: the median error of the turn segments is \SI{0.22}{m}, twice that of the straight segments (\cref{sec:results-turns}).
 
-\paragraph{Error after a GNSS outage.}
+% Marko, 1 Jan: not read by Marko, Dani has to review this paragraph.
+\paragraph{Error after a GNSS outage\texorpdfstring{ \dani{review}}{}.}
 \Cref{tab:outage} and \cref{fig:outage} show the error after a simulated outage.
 At the \SI{60}{m} of O1 and O2 the median error of the VIO lies within both limits.
 Its 95th percentile exceeds the lateral limit already after \SI{50}{m} and reaches the longitudinal limit after \SI{59}{m}.
 O1 and O2 are thus met in the median on open ground, but not as a bound that holds for nearly every outage.
 % OP-249 (Dani): the final presentation shows 0.53 m / 1.30 m after 60 m (tuned) and 1.95 m / 2.21 m (default); no script or data in the repository.
-\tbd{Dani, OP-249: values of the final presentation at 60 m}
 The total horizontal error reaches \SI{1.5}{m} in the median after \SI{58}{m} for the VIO and after \SI{127}{m} for DLIO, so the VIO bridges about half the distance of DLIO.
 
-\begin{table}[htbp]
+\tbd{Dani, OP-249: values of the final presentation at 60 m}
+
+\begin{table}[H]
   \centering\small
   \caption{Error after a simulated GNSS outage on open ground (166 start points, four airfield rides), along / across the direction of travel. Limits at \SI{60}{m}: \SI{1.5}{m} along (O1), \SI{2.15}{m} across (O2).}
   \label{tab:outage}
@@ -215,7 +280,7 @@ The total horizontal error reaches \SI{1.5}{m} in the median after \SI{58}{m} fo
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figures/outage_dlio_vs_basalt.png}
   \caption{Horizontal position error against the distance without GNSS, for Basalt (tuned) and DLIO: median and band up to the 90th percentile. Dashed: \SI{1.5}{m}. The city and night panels rest on few start points.}
@@ -226,12 +291,15 @@ The error is mostly lateral: across the path the median error is three to four t
 Along the path the error comes from the scale and grows slowly.
 Across the path it comes from the heading: a small heading error at the start of the outage grows in proportion to the distance.
 
-\paragraph{Rate, live operation and robustness.}
+% Marko, 1 Jan: 'not pragmatic enough', Dani has to double-check. Sentences regrouped by requirement, numbers unchanged;
+% new: the result with the infrared flood light (K243).
+\paragraph{Rate, live operation and robustness\texorpdfstring{ \dani{review}}{}.}
 \label{sec:results-live}
 \label{sec:results-live-stack}
 \label{sec:results-robustness}
-Run live on the Jetson together with the complete stack of the bicycle, on a loop of about \SI{440}{m}, the node published the pose at \SI{30.0}{Hz} without dropped frames, divergences or resets, and with the same accuracy as offline; O3 is met.
-The latency from the camera time stamp to the published pose was \SI{122}{ms} at the 95th percentile in that run; the cause was the pairing of the stereo images in our node, and with the corrected pairing the time in the node fell from \SI{52}{ms} to \SI{21.5}{ms} in a real-time replay \tbd{confirm live, OP-92}.
-No run of the Basalt default failed in 99 runs on the eleven recordings, and 47 real-time replays of 16 further recordings by day and at night had no reset, no divergence and no dropped frame~\cite{autobike2026eval8dec}.
+\chg{Pose rate (O3):} run live on the Jetson together with the complete stack of the bicycle, on a loop of about \SI{440}{m}, the node published the pose at \SI{30.0}{Hz} without dropped frames, divergences or resets, and with the same accuracy as offline; O3 is met.
+\chg{Latency:} from the camera time stamp to the published pose it was \SI{122}{ms} at the 95th percentile in that run; the cause was the pairing of the stereo images in our node, and with the corrected pairing the time in the node fell from \SI{52}{ms} to \SI{21.5}{ms} in a real-time replay \tbd{confirm live, OP-92}.
+\chg{Robustness (O4):} no run of the Basalt default failed in 99 runs on the eleven recordings, and 47 real-time replays of 16 further recordings by day and at night had no reset, no divergence and no dropped frame~\cite{autobike2026eval8dec}.
 The one failure we found is silent: with the infrared dot projector of the camera on at night, Basalt travelled only \numrange{0.38}{0.67} times the distance of DLIO, without any sign in its own state.
-The projector therefore has to stay off at night, and O4 is shown only offline and without rain, low sun or riding with the motors.
+\chg{With the infrared flood light instead, it travelled \numrange{0.97}{0.99} times the distance of DLIO~\cite{autobike2026eval8dec}.}
+\chg{At night the dot projector therefore has to stay off.}

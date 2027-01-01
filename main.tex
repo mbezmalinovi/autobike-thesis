@@ -1,5 +1,5 @@
 % ============================================================================
-%  Bachelor Thesis AutoBike: Stereo VIO as a replacement for the LiDAR
+%  Bachelor Thesis AutoBike: Replacing the LiDAR with the Camera on Low-Cost Hardware
 %  Restructured version of 31 Dec 2026 (Introduction, Odometry, Elevation Map, Computing, Discussion,
 %  Conclusion; Appendix A-D), built from 654a219.
 %  The complete old version is kept on the branch backup/alte-fassung (commit 654a219).
@@ -22,6 +22,8 @@
 \usepackage{enumitem}
 \usepackage{caption,subcaption}
 \usepackage{adjustbox}
+\usepackage{float}
+\usepackage{tikz}
 \usepackage[colorinlistoftodos,textsize=footnotesize]{todonotes}
 \usepackage[hidelinks]{hyperref}
 \usepackage[nameinlink,capitalise]{cleveref}
@@ -31,17 +33,26 @@
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 
-% Change marking: in this draft red marks only content that is NEW against 654a219
-% (text that was merely moved or shortened is black). Before submission: \showchangesfalse.
+% Change marking. Red: content that is new against 654a219 (31 Dec) and the changes of 1 Jan 2027
+% (Marko's comments and what followed from them). Blue: changes for Dani's comments (1 Jan 2027).
+% Text that was merely moved or shortened is black. Before submission: \showchangesfalse.
 \newif\ifshowchanges
 \showchangestrue
 \newcommand{\chgon}{\ifshowchanges\color{red}\fi}
 \newcommand{\chgoff}{\ifshowchanges\normalcolor\fi}
-\newcommand{\chg}[1]{{\chgon #1}}
+\newcommand{\chg}[1]{\leavevmode{\chgon #1}}
+% Blue: changes that implement Dani's comments (1 Jan 2027). Red: Marko's comments and Claude's own changes.
+\newcommand{\chgdon}{\ifshowchanges\color{blue}\fi}
+\newcommand{\chgdoff}{\ifshowchanges\normalcolor\fi}
+\newcommand{\chgd}[1]{\leavevmode{\chgdon #1}}
 % Placeholder for values that still have to be filled in or confirmed
 \newcommand{\tbd}[1]{\colorbox{yellow!50}{\strut TBD: #1}}
+% Open task for Dani (orange), to be removed before submission
+\DeclareRobustCommand{\dani}[1]{\colorbox{orange!45}{\strut TODO Dani: #1}}
 
 \setcounter{tocdepth}{1}
+% Floats are placed where they are referenced ([H]); pages are not stretched to full height.
+\raggedbottom
 
 \begin{document}
 

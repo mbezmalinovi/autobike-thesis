@@ -18,7 +18,7 @@ M3 asks that an obstacle is not seen too far away: at \SI{1}{m} ahead of the bic
 Even if the bicycle approaches at \SI{5}{km/h} and has to brake, it stops within \SI{0.83}{m} \tbd{Marko: source}, so a margin of \SI{0.17}{m} remains at \SI{1}{m}.
 M3 is one-sided, because an obstacle drawn too near only makes the bicycle stop earlier.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering\small
 \caption{Requirements for the elevation map, with the LiDAR map as the reference.}
 \label{tab:goals-map}
@@ -44,7 +44,6 @@ We call such cells phantoms and report them without a requirement of their own.
 A stereo camera finds each point of the left image again in the right image and computes the distance from how far the point has shifted, the disparity.
 The OAK-D computes this depth image on its own processor and streams it at $640 \times 400$ pixels with about \SI{15}{Hz}~\cite{luxonis2026depthaicore,autobike2026eval8dec}.
 The rest of the chain is the one the team uses for the LiDAR (\cref{fig:map-pipeline}): the depth pixels become 3-D points, are transformed into the map frame with the camera mounting and the pose, and are fused into a grid of \SI{0.1}{m} cells with our port of the height update of the team's elevation mapping~\cite{miki2022elevation} and the team's parameters.
-A cell is lethal when its step reaches \SI{0.10}{m}.
 The map was built and evaluated offline from recordings, rebuilt every second from a window of \SI{3}{s}.
 
 \begin{figure}[htbp]
@@ -107,12 +106,11 @@ We therefore judge the requirements on the afternoon recordings.
 \end{figure}
 
 \paragraph{The afternoon against the requirements.}
-The three afternoon recordings that had not been used for any earlier choice contain 188 obstacles.
+\chg{The three afternoon test recordings contain 188 obstacles.}
 In 26 of them the LiDAR map shows an obstacle where the picture shows none; without them 162 obstacles remain (\cref{tab:map-results}).
 The camera map thus meets M3 and misses M1 and M2 by one obstacle each, both far ahead of the bicycle.
-The count per obstacle was defined after the recordings, and 140 of the 188 obstacles come from one recording.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering\small
 \caption{The camera map against the requirements: 162 obstacles in three afternoon recordings of 8~December.}
 \label{tab:map-results}

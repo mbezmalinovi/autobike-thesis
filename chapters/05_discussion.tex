@@ -6,7 +6,7 @@
 \section{Odometry}
 \label{sec:disc-odometry}
 The camera-based odometry reaches its requirements in the median on open ground, and DLIO bridges about twice the distance.
-What the camera has to reach is the requirement, not the LiDAR, but a requirement that holds only in the median leaves outages in which a waypoint drifts out of reach.
+\chg{A requirement that holds only in the median leaves outages in which a waypoint drifts out of reach.}
 The remaining error is mostly lateral, that is, a heading error.
 Further tuning of the VIO will therefore help little; a heading reference outside the VIO is the more promising step (\cref{ch:conclusion}).
 
@@ -18,7 +18,7 @@ The IMU of the camera has known defects, but it is not the limit: with the IMU o
 
 The selection of Basalt contradicts the literature, which favored ORB-SLAM3.
 Public benchmarks did not exercise the failure modes that dominated on the bicycle: a consumer-grade IMU with dropouts, a short stereo baseline and a start from standstill.
-We therefore recommend running at least two candidates on own recordings from the target sensor early.
+We therefore recommend running at least two candidates on \chg{recordings from the target sensor} early.
 
 \paragraph{How far the results hold.}
 DLIO is not ground truth, and the RTK solution was float on almost all rides, so the local error is reliable and the global one is not.
@@ -37,6 +37,7 @@ Even with an intact calibration the map forbids too much free ground for the pla
 \paragraph{How far the results hold.}
 The result holds for the afternoon of one day at one site; how often the camera is in the state of the morning is not known.
 The count per obstacle and its hand labels were defined after the recordings and after a first test that the camera map did not pass (\cref{app:first-map-test}), and the labels were set by one of the authors.
+\chg{Of the 188 obstacles, 140 come from one recording.}
 The reference is the LiDAR map, which is itself not free of errors: 26 of the 188 obstacles it shows were no obstacles in the pictures.
 
 \section{Low-Cost Hardware}

@@ -4,7 +4,10 @@
 \label{ch:computing}
 \label{sec:results-load}
 
-This chapter answers Q3: how much computing capacity the camera-based pipeline needs, and what this means for a low-cost board.
+This chapter answers Q3: how much computing capacity the camera-based pipeline needs \chg{compared with the LiDAR-based one, and whether it fits low-cost hardware.}
+
+% The conversion in sec:computing-equivalent is an estimate by Claude without a source in the repository (K302).
+\dani{double-check this chapter, especially the conversion}
 
 \section{Requirement}
 The target is a board with a Rockchip RK3588: four Cortex-A76 cores at \SI{2.4}{GHz}, four smaller Cortex-A55 cores at \SI{1.8}{GHz} and a Mali GPU without CUDA~\cite{cnx2021rk3588}.
@@ -15,13 +18,13 @@ The pipeline has to process every camera image in real time, 30 images per secon
 \label{sec:computing-measured}
 \chgon
 We measured the load on the Jetson of the bicycle in real time~\cite{autobike2026viobench}.
-A recording of \SI{276}{s} was replayed at its original speed into the Basalt node, once alone and once together with the navigation stack of the bicycle, three runs each, under a protocol fixed before the first result.
+A recording of \SI{276}{s} was replayed at its original speed into the Basalt node, once alone and once together with the navigation stack of the bicycle, three runs each.
 The Jetson ran in its \SI{50}{W} mode with all clocks fixed, which limits its twelve cores to \SI{1.5}{GHz}; the load is the CPU time of all threads divided by the elapsed time, in cores.
 \Cref{tab:computing} shows the result.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering\small\chgon
-  \caption{Load in real time on the Jetson AGX Orin (twelve cores at \SI{1.5}{GHz}), median of three runs. Stack: DLIO, elevation map, cost maps and Nav2 without a goal; without the LiDAR, camera and GNSS drivers and the motors, therefore a lower bound.}
+  \caption{Load in real time on the Jetson AGX Orin (twelve cores at \SI{1.5}{GHz}), median of three runs. Stack: DLIO, elevation map, cost maps and Nav2 without a goal, without the LiDAR, camera and GNSS drivers and the motors.}
   \label{tab:computing}
   \begin{tabular}{lcccc}
     \toprule
@@ -38,19 +41,19 @@ The Jetson ran in its \SI{50}{W} mode with all clocks fixed, which limits its tw
 
 The VIO pipeline needs about 3.5 cores, \SI{29}{\percent} of the Jetson's CPU, and the whole pipeline about five cores, \SI{42}{\percent}.
 Basalt stays in real time with the stack running: its time per image stays below the frame period of \SI{33.3}{ms}, and \SI{0.6}{\percent} of the images are dropped in the median of the runs (\SI{3.1}{\percent} in one run).
-These values are higher than the \SI{22.6}{\percent} that Basalt needs when a recording is processed offline as fast as possible, because the offline number does not describe operation.
-\chgoff
+Restricted to four cores of the Jetson, Basalt alone needs \SIrange{14}{16}{ms} per frame (\cref{tab:complete}).
 
-Three points qualify the sum.
-The stack in \cref{tab:computing} still contains DLIO, which the camera replaces; run alone, DLIO needs \SIrange{13.5}{16.9}{\percent} of the Jetson's CPU, about two cores, so the camera-based odometry is not cheaper to compute than the LiDAR-based one.
-\chg{The load of the target configuration, with the VIO and without DLIO and the LiDAR driver, was not measured.}
-And the elevation map does not appear in the CPU load, because the team's implementation updates it on the GPU with CUDA: one update takes \SI{22}{ms} on the GPU for a depth image of the camera, plus \SIrange{7}{10}{ms} on the CPU~\cite{miki2022elevation}.
-Restricted to four cores of the Jetson, Basalt alone processed the recordings \numrange{2.1}{2.4} times faster than real time (\cref{tab:complete}).
+\paragraph{Compared with the LiDAR-based pipeline.}
+Run alone, DLIO needs \SIrange{13.5}{16.9}{\percent} of the Jetson's CPU, about two cores (\cref{app:offline-load}).
+The camera-based odometry thus needs more computing than the LiDAR-based one, not less.
+The stack in \cref{tab:computing} still contains DLIO, which the camera replaces; the sum of five cores is therefore the load with both odometries running, measured without the sensor drivers.
+The elevation map does not appear in the CPU load, because the team's implementation updates it on the GPU with CUDA: one update takes \SI{22}{ms} on the GPU for a depth image of the camera, plus \SIrange{7}{10}{ms} on the CPU~\cite{miki2022elevation}.
+\chgoff
 
 \section{Equivalent on Low-Cost Hardware}
 \label{sec:computing-equivalent}
 \chgon
-The pipeline was not run on an RK3588, so the load on such a board can only be estimated.
+The pipeline was not run on an RK3588; its load there is estimated from the load on the Jetson.
 The cores of the Jetson ran at \SI{1.5}{GHz}, the Cortex-A76 cores of the RK3588 run at \SI{2.4}{GHz}.
 If a core does the same work per clock cycle on both, the load scales with the ratio of the clocks, $1.5 / 2.4 = 0.625$:
 \begin{itemize}
@@ -59,12 +62,12 @@ If a core does the same work per clock cycle on both, the load scales with the r
 \end{itemize}
 The board has four such cores and four smaller ones.
 By this estimate the pipeline would use about \SI{80}{\percent} of the four large cores.
+
+The real load is probably higher: the Cortex-A78AE cores of the Jetson are a newer generation than the Cortex-A76~\cite{nvidia2022orinbrief,cnx2021rk3588}, so the work per clock cycle is not the same, and the stack was measured without the sensor drivers.
+The elevation map also needs a replacement for CUDA: we ported its update to Vulkan, which the Mali GPU supports, and on the Jetson the port needs \SIrange{4.4}{9.2}{ms} per update (\cref{app:computing}).
+
+For the VIO, an independent measurement supports the estimate: on the Cortex-A76 cores of a Raspberry Pi~5, Basalt needs \SI{20}{ms} per image~\cite{yang2026smfvo}, below the frame period of \SI{33.3}{ms}.
+The answer to Q3 is therefore that the camera-based odometry needs more computing than the LiDAR-based one, that the VIO fits a low-cost board with a margin, and that the whole pipeline would fill most of its four large cores.
+
+\tbd{Dani, OP-249: conversion used in the final presentation}
 \chgoff
-
-The estimate rests on three assumptions that are not verified.
-The Cortex-A78AE cores of the Jetson are a newer generation than the Cortex-A76~\cite{nvidia2022orinbrief,cnx2021rk3588}, so the work per clock cycle is not the same and the real load is probably higher.
-The measured stack is a lower bound.
-And the elevation map needs a replacement for CUDA: we ported its update to Vulkan, which the Mali GPU supports, and on the Jetson the port needs \SIrange{4.4}{9.2}{ms} per update, but it was not run on the RK3588 (\cref{app:computing}).
-
-One independent measurement supports the estimate for the VIO: on the Cortex-A76 cores of a Raspberry Pi~5, Basalt needs \SI{20}{ms} per image~\cite{yang2026smfvo}, below the frame period of \SI{33.3}{ms}.
-\chg{The answer to Q3 is therefore that the VIO fits a low-cost board with a margin, while the whole pipeline would fill most of it by an estimate that still has to be measured on the board} \tbd{Dani, OP-249: conversion used in the final presentation}.

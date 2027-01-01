@@ -51,7 +51,6 @@ Parameter tuning changes the computing budget only through the feature grid: a t
 For a fair comparison of the computing load we replayed two Dübendorf segments into the team's DLIO nodes alone on Jetson~2, with the same power mode and the same definition as for Basalt (CPU time of all threads divided by wall time and twelve cores).
 DLIO needed \SIrange{13.5}{16.9}{\percent} of the Orin, \SIrange{160}{201}{ms} of CPU time per LiDAR scan at \SI{10}{Hz}, which corresponds to about two busy cores.
 Basalt's \SI{22.6}{\percent} are therefore 1.3 to 1.7 times the load of DLIO; the camera-based pipeline is not cheaper to compute than the LiDAR-based one; its saving lies in the sensor, and that neither pipeline needs a GPU is what allows a smaller computer.
-DLIO's load in the full stack, with the elevation map and Nav2 running, was not measured.
 The cost of the elevation-map update, our CPU and Vulkan ports of it and the influence of the clock settings of the Orin are reported in \cref{app:computing}.
 
 \section{Elevation Map and Clock Settings}
@@ -73,9 +72,9 @@ With the same scans shifted by \SI{300}{m}, only 1895 of 3591 cells remained val
 The Orin's clocks depend on two settings: the power mode selects the number of active cores and their maximum frequency, and \texttt{jetson\_clocks} fixes the CPU, GPU and memory clocks at the static maximum instead of letting them follow the load~\cite{nvidia2025orinpower}.
 On the AGX Orin 64~GB the CPU reaches \SI{2.2}{GHz} in the unconstrained mode MAXN and \SI{1.5}{GHz} in the \SI{50}{W} mode~\cite{nvidia2025orinpower}.
 Fixing the clocks in MAXN shortened the tracking time of ORB-SLAM3 by \SI{31}{\percent} (from \SIrange{30.5}{31.2}{ms} to \SI{21.4}{ms} per frame with 800 features), without throttling at up to \SI{57}{\degreeCelsius}.
-It is therefore a factor of about 1.4, not the reason why ORB-SLAM3 is too slow: restricted to four cores it reached only 0.46 to 0.60 times real time (\cref{tab:complete}), and OKVIS2 0.19 to 0.24 times, where its time per frame is spent in matching against the map, marginalisation and feature detection, which its real-time budget does not limit (\cref{sec:results-complete}).
+It is therefore a factor of about 1.4, not the reason why ORB-SLAM3 is too slow: restricted to four cores it reached only 0.46 to 0.60 times real time \chg{(\SIrange{56}{72}{ms} per frame, \cref{tab:complete})}, and OKVIS2 0.19 to 0.24 times, where its time per frame is spent in matching against the map, marginalisation and feature detection, which its real-time budget does not limit (\cref{sec:results-complete}).
 A low-cost ARM board offers no comparable reserve, so a pipeline that needs fixed maximum clocks on the Orin has no margin there.
-Basalt's real-time factors of 2.1 to 2.4 on four cores were measured on Jetson~2, which runs in the \SI{50}{W} mode with a CPU limit of \SI{1.5}{GHz}, below the \SI{2.4}{GHz} of the Cortex-A76 cores of an RK3588~\cite{cnx2021rk3588} \tbd{confirm the power mode of the night timing runs from the logs}.
+Basalt's real-time factors of 2.1 to 2.4 on four cores \chg{(\SIrange{14}{16}{ms} per frame)} were measured on Jetson~2, which runs in the \SI{50}{W} mode with a CPU limit of \SI{1.5}{GHz}, below the \SI{2.4}{GHz} of the Cortex-A76 cores of an RK3588~\cite{cnx2021rk3588} \tbd{confirm the power mode of the night timing runs from the logs}.
 
 \section{The Low-Cost Platform RK3588}
 \label{app:rk3588}
