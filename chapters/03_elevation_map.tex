@@ -6,6 +6,7 @@ This chapter answers Q2: whether the stereo depth of the camera can replace the 
 
 \section{Requirements}
 \label{sec:goals-map}
+% TODO Dani (written on the old version in Overleaf, 1 Jan; still applies): Add illustrations. To do for Dani. Use the illustrations from PowerPoint
 The elevation map tells the planner where the bicycle cannot ride, and its first purpose is that the bicycle does not collide.
 In the team's stack a cell of the map is lethal when its step, the height range within its $3 \times 3$ neighborhood, reaches \SI{0.10}{m}, and the planner replans when a lethal cell lies on its path within \SI{6}{m} ahead~\cite{autobike2026teamcode}.
 This gives three requirements, with the LiDAR map as the reference (\cref{tab:goals-map}).

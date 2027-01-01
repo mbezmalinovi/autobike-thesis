@@ -3,6 +3,7 @@
 \label{ch:introduction}
 
 \section{Motivation}
+% TODO Dani (written on the old version in Overleaf, 1 Jan; the new Motivation already has two paragraphs, please check): A bit of a weird structure of the motivation. It starts already with the details before explaining the preliminary problem that motivated the team to work on this bachelor thesis (bike sharing, cost of the bike). It can be cut down significantly. Bike sharing and the rebalancing problem: "Bike-sharing is an important industry. Major problem is rebalancing. Back with a number. Then the problem of the cost and idea behind the camera replacing the LiDAR. Also the part with the computer. This could be cut down significantly to two paragraphs.
 The AutoBike is an autonomous bicycle developed in a focus project at ETH Zurich~\cite{autobike2026report}.
 It drives itself to the next user or back to a station and so removes the vans and the staff that the rebalancing of shared bicycles needs today.
 Rebalancing is the largest operating cost of bike-sharing systems, from \SI{30}{\percent} to over \SI{50}{\percent} of the operating costs~\cite{itdp2018bikeshare}, and autonomous bicycles that reposition themselves have been proposed as an answer~\cite{sanchez2020autonomous}; an agent-based simulation concluded that the efficiency of such a fleet could compensate for the additional cost of the bicycles~\cite{sanchez2022performance}.
@@ -71,6 +72,7 @@ To remove the LiDAR, the stereo camera has to take over its two tasks: the local
 To replace the onboard computer as well, the camera-based pipeline has to fit a low-cost board.
 The solution must therefore not depend on software that exists only for NVIDIA hardware, such as CUDA or a license bound to the platform.
 
+% NOTE Dani (old version, 1 Jan): 'very nice. Simple and understandable.' / 'Maybe add here after the research question statement: something like: Specifically:' -> the new version lists Q1 to Q3 directly below the question; the old list of six sub-questions ('Necessary? I find them a bit confusing.') is removed.
 \begin{quote}
 \textbf{Research question.} \emph{Can the existing stereo camera replace the LiDAR of the autonomous bicycle, and what does this require of the computer?}
 \begin{description}[leftmargin=1.2cm,labelwidth=0.9cm,labelsep=0.3cm]

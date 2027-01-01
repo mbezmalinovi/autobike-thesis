@@ -9,6 +9,7 @@ This chapter answers Q1: whether stereo VIO can replace DLIO for the localizatio
 
 \section{Requirements}
 \label{sec:goals}
+% TODO Dani (written on the old version in Overleaf, 1 Jan; still applies, also for Section 3.1): Add illustrations. To do for Dani. Use the illustrations from PowerPoint
 \label{ch:requirements}
 The requirements follow from what the bicycle needs the pose for, not from the accuracy of the LiDAR.
 RTK-GNSS does not correct the pose itself: a filter re-estimates the alignment between the odometry and the GNSS frame on every accepted fix and moves the upcoming waypoints accordingly~\cite{autobike2026teamcode}.
@@ -52,6 +53,7 @@ The second reference is the RTK-GNSS receiver, which measures absolute positions
 
 \subsection{Why Stereo Visual-Inertial Odometry}
 \label{sec:vio-principle}
+% TODO Dani (written on the old version in Overleaf, 1 Jan, on the explanation of VIO; the new text is shorter, please check): One can explain it more simply.
 A camera alone observes landmarks in the scene as image features; their motion between images constrains the change of pose (visual odometry, VO).
 An IMU measures angular rate and acceleration at a high rate and predicts the motion between two images, but its integrated position drifts quickly.
 A visual-inertial odometry combines both in one estimator, whose state contains pose, velocity and the IMU biases~\cite{forster2017preintegration}.
