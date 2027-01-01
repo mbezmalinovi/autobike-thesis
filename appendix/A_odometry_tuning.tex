@@ -1,0 +1,476 @@
+% Separate draft, 31 Dec 2026. Assembled word for word from 654a219: ch6 (calibration, tuning, node), ch7 (factors, GNSS principal point,
+% robust tuning), appendix D (calibration checks, parameter tuning), appendix E (error in turns). New: note on the numbering, final configuration.
+\chapter{Odometry Tuning}
+\label{app:calib-tuning}
+\label{app:tuning-ch}
+
+This appendix documents everything that was tried on the odometry and that \cref{tab:tuning-overview} summarizes.
+\chg{The appendices keep the requirement numbers of the first version of the requirements, which the text below still uses: S1 a horizontal error below \SI{0.10}{m} over \SI{10}{m}, S2 a vertical error below \SI{0.05}{m} over \SI{10}{m}, S3 roll and pitch errors below \SI{0.7}{\degree}, S4 a drift below \SI{1.5}{m} after \SI{350}{m} without RTK, S5 the pose rate (O3), S6 a latency below \SI{72}{ms}, S7 the computing load, S8 the robustness (O4) and S10 the portability to a low-cost board. S1 to S4 were replaced by O1 and O2.}
+
+\section{Faults in the Data Chain}
+\label{app:data-chain}
+\paragraph{Pairing of the stereo images.}
+The converter from the recorded bags to the EuRoC format first paired the left and right images by their running number.
+On the recordings of the rollout bicycle one camera delivered a few frames more than the other, so that every pair was offset by two to four frames (\SIrange{67}{133}{ms}).
+While the bicycle moves, this offset acts like a wrong disparity: about a third of the matched points had a negative disparity, Basalt estimated the trajectory about \SI{35}{\percent} too small and ORB-SLAM3 failed without the IMU.
+Pairing by the header time stamps, which differ by about \SI{0.02}{ms} for a true pair, removed the problem~\cite{autobike2026journal}.
+
+\paragraph{IMU dropouts.}
+The camera's IMU occasionally pauses for \SIrange{20}{40}{ms}, longer than the frame period of \SI{33}{ms}.
+With a single IMU sample between two images, ORB-SLAM3 skips the preintegration of that frame but later uses it, which crashed four of five city recordings.
+A small patch integrates the single sample over the whole frame interval~\cite{autobike2026journal}; EuRoC never triggers this case.
+
+\paragraph{Calibration of the rollout bicycle's camera.}
+With correctly paired images the trajectories of both pipelines were still about \SI{8}{\percent} too large on the rollout bicycle's data (Sim(3) scale 0.91--0.93, estimate to reference).
+A sweep of the right camera's principal point showed a linear dependence of the scale on its horizontal position, with the metric scale at about $+\SI{0.9}{px}$, and the rectified rows are offset by \SI{0.9}{px} as well~\cite{autobike2026journal}.
+The correction $c_{x,1}, c_{y,1} \mathrel{+}= \SI{0.9}{px}$ was estimated on the two tuning recordings only and applied identically to both pipelines; it reduced the error of both by a factor of about three and also held on a held-out recording (\texttt{clausius}: \SI{6.3}{m} $\rightarrow$ \SI{2.7}{m} ATE for Basalt).
+% K146
+A later check on all seven recordings showed that this correction fits only the recording it was estimated on, and a target-based calibration with Kalibr did not remove the need for it (\cref{sec:calib-sync}).
+
+\section{Stereo Calibration and Scale}
+\label{sec:calib-sync}
+The OAK-D is used with its factory calibration (stereo intrinsics and extrinsics, camera--IMU extrinsic from the EEPROM), corrected only by the principal-point offset described in \cref{app:data-chain}.
+This section checks the three parts of the calibration that a visual-inertial estimator depends on: the camera--IMU time offset, the camera--IMU rotation and the stereo calibration.
+All checks use Basalt with the default configuration on the seven recordings of \cref{tab:recordings}, three runs each, with DLIO as the reference.
+
+\paragraph{Stereo calibration and scale.}
+% K134, K139
+The largest single error that remains after the corrections of \cref{app:data-chain} is the scale.
+Against DLIO, the similarity alignment gives a scale of \num{0.994} on \texttt{night\_rtk}, on which the principal-point correction was estimated, but \numrange{0.941}{0.965} on the other six recordings, i.e.\ the estimated trajectory is \SIrange{3.5}{6}{\percent} too large.
+An independent check with the Doppler speed of the GNSS receiver on straight segments confirms this without RTK: DLIO matches the GNSS speed within \SIrange{-1}{+2}{\percent}, while Basalt overestimates it by about \SI{1}{\percent} on the recordings of 19~November and by \SIrange{3.8}{6.3}{\percent} on those of 20~November, and ORB-SLAM3 by \SIrange{2.5}{5.6}{\percent}.
+Because both pipelines show the same excess, the cause lies in the shared input and not in the estimator or its parameters.
+% K140
+Running Basalt on the unrectified images with an equidistant (Kannala--Brandt) model fitted to the factory calibration (\SIrange{0.26}{0.30}{px} fit residual) did not remove it either: the scale was \num{0.91} on both days, worse than with our rectified images.
+% K146
+A sweep of the right camera's horizontal principal point on top of the correction of \cref{app:data-chain} (\cref{fig:cx-sweep}) shows a linear dependence of the scale of \SIrange{6}{8}{\percent} per pixel on every recording.
+A scale of one is reached at \SI{+0.07}{px} on \texttt{night\_rtk} but at \SIrange{+0.52}{+0.66}{px} on \texttt{hangar} and four city recordings and at \SI{+0.92}{px} on \texttt{polybahn\_sph}.
+The correction estimated on \texttt{night\_rtk} therefore did not even hold for \texttt{hangar}, recorded the same night.
+Choosing the shift on the two tuning recordings alone (\SI{+0.3}{px}) reduced the held-out ATE from \SI{3.15}{m} to \SI{2.18}{m} (\SI{-31}{\percent}), more than any parameter configuration (\cref{app:tuning}); the shift that is best on the held-out recordings (\SI{+0.6}{px}, \SI{1.65}{m}) is reported only as an upper bound.
+A shift of one principal point is a one-parameter proxy for an error of the stereo calibration, not its correction; a target-based calibration of the stereo pair and the camera--IMU system is therefore needed.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/calib_cx_sweep_all_bags.png}
+  \caption{Left: additional shift of the right camera's horizontal principal point that gives a similarity scale of one against DLIO, per recording (Basalt default, \SI{+2}{ms}, three runs).
+    Right: mean ATE on the tuning and held-out recordings as a function of the shift.}
+  \label{fig:cx-sweep}
+\end{figure}
+
+\paragraph{Time offset, rotation and target-based calibration.}
+% K127, K124, K150-K158, K168; details in the appendix
+The camera--IMU time offset estimated from the data is \SIrange{1.9}{3.4}{ms} on the day recordings, and all later runs use \SI{+2}{ms}; rotating the IMU frame against the cameras by \SI{\pm 1}{\degree} left the error unchanged, so neither is the limiting factor (\cref{app:calibration}).
+A target-based calibration with Kalibr~\cite{furgale2013kalibr} did not remove the scale error: with it the trajectory was about \SI{7}{\percent} too long, and it needed the same kind of principal-point shift as the factory calibration.
+A second calibration with a larger target gave a metric scale on the recordings of 24~November without a shift, but not on those of 19 and 20~November, so the stereo geometry changed by about half a pixel between recording days.
+A single static calibration therefore cannot hold sub-pixel accuracy over days on this camera.
+
+\section{Calibration Checks}
+\label{app:calibration}
+\paragraph{What is calibrated.}
+% OP-115, docs/drafts/op115_intrinsics_extrinsics.md; Christian 24 Nov (point 12)
+\Cref{tab:calib-quantities} separates the quantities that are often mixed up.
+Intrinsics describe a single sensor, extrinsics the rigid transform between two sensors, and the temporal calibration the offset between their timestamps; together they describe the geometry and timing of the sensor setup.
+How strongly the estimator trusts each measurement (noise densities, robust thresholds, window size) is a property of the fusion, not a calibration: a perfect fusion cannot repair a wrong baseline or principal point, and a perfect calibration does not fix wrong noise weights.
+The camera settings (exposure, gain, auto exposure) are neither; they change the image quality and, through the exposure time, the timestamp reference~\cite{luxonis2026sync}, but not the geometry.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Calibration quantities of the camera--IMU system, where they come from, and what a wrong value does.}
+  \label{tab:calib-quantities}
+  \small
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{@{}p{0.17\linewidth}p{0.27\linewidth}p{0.22\linewidth}p{0.28\linewidth}@{}}
+    \toprule
+    Group & Parameters & Source & Effect of an error \\
+    \midrule
+    Camera intrinsics & focal length, principal point, distortion (per camera) & factory EEPROM~\cite{luxonis2026calibration}, Kalibr & wrong right principal point: wrong disparity, depth and scale \\
+    Extrinsics & stereo baseline and rotation; camera--IMU rotation and lever arm; IMU--LiDAR; GNSS antenna lever arm & factory EEPROM, Kalibr, measurement & wrong baseline: scale error; wrong camera--IMU rotation: wrong gravity direction and feature prediction \\
+    Temporal calibration & camera--IMU time offset & Kalibr, our sweep & error grows with the rotation rate \\
+    IMU intrinsics & biases, scale factors, axis misalignment & six-pose test, online bias estimation & wrong acceleration; Basalt estimates the bias online \\
+    Fusion (not calibration) & noise densities, observation noise, robust thresholds, window size & Allan variance, tuning & suboptimal weighting, no change of the geometry \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\paragraph{Camera--IMU time offset.}
+% K127
+Basalt's visual-inertial estimator does not apply the time offset of its calibration file, so every offset in this section was applied by shifting the IMU time stamps in a copy of the data set.
+Without a metric reference, the offset can be estimated from the data alone by cross-correlating the gyroscope rate with the rotation rate between consecutive image pairs, which we computed from tracked features and the essential matrix.
+This gives \SIrange{1.9}{3.4}{ms} on all five recordings of 20~November (correlation \numrange{0.82}{0.97}), \SI{-11.4}{ms} on \texttt{night\_rtk} and no usable estimate on \texttt{hangar} (correlation \num{0.35}); the sign was verified with a copy shifted by \SI{20}{ms}.
+All later runs use the median of \SI{+2}{ms}.
+% K162, OP-114, OP-136
+The day--night difference fits how the camera stamps its images: for a global-shutter sensor the OAK assigns the frame time at the start of the readout, which is the end of the exposure~\cite{luxonis2026sync}.
+If the IMU samples are stamped with a delay $L$ on the same clock, the offset is about $L - t_\mathrm{exp}/2$; short day exposures give about $L$, and an exposure of roughly one frame period at night (\SI{30}{ms}) would give about $L - \SI{15}{ms}$, close to the \SI{-11.4}{ms} measured on \texttt{night\_rtk}.
+This is a hypothesis: the exposure times of the recordings were not checked \tbd{OP-136}; stamping at the middle of the exposure would remove the dependence on the exposure time.
+% K123, K130, K143
+\Cref{fig:time-offset} shows why the offset cannot be tuned instead: on the two tuning recordings the ATE stays between \SI{1.53}{m} and \SI{1.58}{m} for shifts of \SI{\pm 20}{ms}, while on the held-out recordings it falls monotonically from \SI{3.61}{m} at \SI{-20}{ms} to \SI{2.75}{m} at \SI{+20}{ms} and \SI{2.40}{m} at \SI{+40}{ms}.
+At \SI{+40}{ms} the tuning recordings degrade to \SIrange{2.08}{2.11}{m}, and \SI{\pm 2}{ms} changes neither set beyond the run-to-run spread.
+The same curve was measured on both Jetsons, the second one with an older build of Basalt (baseline \SI{3.148}{m} against \SI{3.150}{m}).
+A selection on the tuning recordings would have picked \SI{-5}{ms}, which is worse on the held-out recordings.
+Since the measured offset is only about \SI{2}{ms}, the gain of large shifts on the held-out recordings compensates a different error, most likely the scale error discussed below, and is not a calibration value.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/eval_k143_second_device.png}
+  \caption{Left: mean ATE against DLIO of the Basalt default as a function of a shift of the image time stamps against the IMU, on the two tuning and the five held-out recordings, measured on both Jetsons.
+    Right: held-out ATE of the configurations selected by two independent parameter searches (\cref{app:tuning}) and their CPU time per frame on four cores.}
+  \label{fig:time-offset}
+\end{figure}
+
+\paragraph{Camera--IMU rotation.}
+% K124, K143
+Rotating the IMU frame against the camera rig by \SI{\pm 1}{\degree} about each axis left the held-out ATE within \SIrange{3.12}{3.29}{m} (baseline \SI{3.15}{m}).
+At \SI{\pm 2}{\degree} only a rotation about the $x$ axis mattered (tuning ATE \SI{2.50}{m} and \SI{3.28}{m}, held-out \SI{3.26}{m} and \SI{3.51}{m}); rotations about $y$ stayed within the run-to-run spread and about $z$ cost at most \SI{0.3}{m}.
+The factory camera--IMU rotation is therefore not the limiting factor at the level of one degree.
+
+\paragraph{Target-based calibration with Kalibr.}
+% K150, K152, K153, K154
+The camera of the rollout bicycle was calibrated with Kalibr~\cite{furgale2013kalibr} on 24~November, first the stereo pair from a recording with the camera moved in front of an Aprilgrid, then the camera--IMU system from a second recording in which the whole bicycle was moved, with both the camera IMU and the LiDAR IMU.
+At 400P the team's Aprilgrid (tags of \SI{5.5}{cm}) is detected reliably only at \SIrange{0.3}{0.45}{m} from the camera, and moving the whole bicycle excites the gyroscope only to \SIrange{6}{10}{\degree/s} RMS.
+The stereo calibration reached a reprojection error of \SI{0.12}{px} with a baseline of \SI{73.7}{mm} and a relative rotation of the two cameras of about \SI{0.45}{\degree}; the camera--IMU calibration a mean reprojection error of \SI{0.18}{px}, residuals that fit the IMU noise parameters, and a time offset of \SI{+4.8}{ms} between camera and camera IMU.
+The two IMUs are synchronous within about \SI{5}{ms}.
+% K156
+Basalt's estimator does not apply the time offset of its calibration file (the line is disabled in the source of both the VIO and the VO estimator), so time offsets have to be applied to the data, as done in this section \tbd{apply the Kalibr offset in the ROS~2 node, OP-128}.
+
+% K157, K158
+\Cref{tab:kalibr} compares the Kalibr calibration with our rectified factory calibration on all seven recordings and on four segments recorded at the Dübendorf airfield on the same day, which none of the selections had seen.
+With the Kalibr calibration alone the trajectory is about \SI{7}{\percent} too long and the ATE rises from \SI{2.69}{m} to \SI{4.30}{m}; changing the IMU model of the calibration or correcting the accelerometer bias does not change this (\SIrange{4.32}{4.35}{m}).
+Shifting the right camera's principal point on top of the Kalibr calibration shows the same linear dependence as with the factory calibration, about \SI{9}{\percent} of scale per pixel, and a scale of one at \SI{+1.0}{px}, where the mean ATE over the seven recordings falls to \SI{1.84}{m}.
+This shift was chosen on all seven recordings, including the held-out ones; on the Dübendorf segments, which played no part in the choice, it overshoots to a scale of \num{1.04}, and the rectified factory calibration stays clearly better against both references.
+After the similarity alignment, however, the Kalibr calibration with the shift has the better shape on Dübendorf (\SI{2.03}{m} against \SI{2.98}{m} against GNSS), so its remaining error there is mainly the scale.
+Both independent calibrations thus need the right principal point shifted by about one pixel for a metric scale \tbd{cause, OP-131}, and the size of the shift differs between recordings, which a fixed calibration cannot follow.
+The live node keeps the rectified factory calibration; the complete comparison chose the shift of \SI{+0.3}{px} by leave-one-out over all eleven recordings (\cref{sec:results-complete}).
+
+% K168, results/2026-11-26_night_j2/summary_n26.md, protocol docs/decisions/2026-11-26_night_protocol.md
+To rule out the small target as the cause, the camera was calibrated again on 26~November with a larger Aprilgrid ($6\times6$ tags of \SI{8.3}{cm}), which is detected up to a larger distance; the stereo reprojection error was \SIrange{0.10}{0.11}{px}.
+With this calibration the Dübendorf segments of 24~November have metric scale without any shift (\numrange{0.978}{0.995}), but the ETH and night recordings of 19 and 20~November are still \SIrange{2.4}{4.9}{\percent} too long and need about \SI{+0.5}{px} (\numrange{0.997}{1.026}).
+The best shift therefore depends on the recording day, and the leave-one-out score with the new calibration (\SI{0.376}{m}) stays behind the corrected factory calibration (\SI{0.181}{m}).
+We interpret this as a change of the stereo geometry by about half a pixel between 20 and 24~November, from temperature, the mount or handling of the bicycle; a single static calibration cannot hold sub-pixel accuracy over days, which points to an online estimate of the principal point or a target-free check before each drive \tbd{OP-131}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Basalt (default configuration, IMU \SI{+2}{ms}) with the rectified factory calibration and with the Kalibr calibration. Seven recordings: three runs, stage with the principal-point sweep two runs; Dübendorf: four segments, two runs. Mean of the per-recording medians; scale from the similarity alignment to GNSS. Source: results/2026-11-24\_night\_j2\_kalibr/.}
+  \label{tab:kalibr}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{lSSSSS}
+    \toprule
+    & \multicolumn{2}{c}{Seven recordings} & \multicolumn{3}{c}{Dübendorf, unseen} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-6}
+    Calibration & {ATE DLIO (\si{m})} & {Scale} & {ATE DLIO (\si{m})} & {ATE GNSS (\si{m})} & {Scale} \\
+    \midrule
+    Factory, rectified, corrected & 2.69 & 0.969 & 3.13 & 3.70 & 0.987 \\
+    Kalibr & 4.30 & 0.927 & 6.50 & 6.15 & 0.959 \\
+    Kalibr, right $c_x$ \SI{+0.5}{px} & 2.03 & 0.973 & {--} & {--} & {--} \\
+    Kalibr, right $c_x$ \SI{+1.0}{px} & 1.84 & 1.021 & 4.83 & 5.39 & 1.039 \\
+    Kalibr, right $c_x$ \SI{+1.5}{px} & 3.60 & 1.067 & {--} & {--} & {--} \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+
+\section{Parameter Tuning}
+\label{app:tuning}
+
+\paragraph{Parameter tuning.}
+Both pipelines were then tuned on the two recordings of 19~November (airfield at night: a \SI{300}{m} loop and a \SI{280}{m} run through a hangar) with DLIO as the reference; the five city recordings of 20~November were kept for the final comparison.
+\Cref{tab:tuning} lists the main variants.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Offline tuning on the two recordings of 19~Nov with the corrected calibration, one run per variant. ATE after rigid alignment to DLIO; mean over both recordings. Source: lab journal~\cite{autobike2026journal}.}
+  \label{tab:tuning}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{lSSS}
+    \toprule
+    Variant & {ATE mean (\si{m})} & {loop (\si{m})} & {hangar (\si{m})} \\
+    \midrule
+    Basalt, 4 pyramid levels & 1.40 & 0.96 & 1.83 \\
+    Basalt, default & 1.57 & 1.10 & 2.05 \\
+    Basalt, IMU noise $\times 10$ & 2.19 & 1.40 & 2.98 \\
+    Basalt, default, uncorrected calibration & 4.25 & 4.25 & 4.25 \\
+    ORB-SLAM3, IMU noise $\times 10$, 800 features & 1.86 & 2.52 & 1.20 \\
+    ORB-SLAM3, IMU noise $\times 10$, 1600 features & 2.08 & 2.90 & 1.27 \\
+    ORB-SLAM3, IMU noise $\times 3$, 800 features & 2.68 & 4.11 & 1.24 \\
+    ORB-SLAM3, IMU noise $\times 1$ or $\times 30$ & \multicolumn{3}{c}{diverges on the loop (\SIrange{47}{48}{m})} \\
+    ORB-SLAM3, $\times 10$, uncorrected calibration & 5.57 & 5.49 & 5.66 \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+Three observations follow.
+First, Basalt is almost insensitive to its parameters (all eleven inertial variants between \SI{1.4}{m} and \SI{2.2}{m}), and the default IMU noise of the camera's calibration fits best, while ORB-SLAM3 needs the IMU noise inflated by a factor of about ten over the values measured at standstill and diverges outside a narrow range.
+Second, Basalt is more accurate on the loop and ORB-SLAM3 on the hangar run, so neither pipeline dominates on the tuning data.
+Third, the calibration correction changes both pipelines more than any parameter.
+The final comparison on the held-out recordings is reported in \cref{sec:results-complete}.
+% K107, K110
+On the held-out recordings the tuning winners did not improve on the defaults: Basalt's best tuned variant reached \SI{3.10}{m} mean ATE against \SI{3.15}{m} for its default, and ORB-SLAM3's tuning winner fell to \SI{5.07}{m} while a less tuned variant reached \SI{3.84}{m}.
+The calibration correction, in contrast, transferred: without it both pipelines roughly doubled their error (Basalt \SI{6.63}{m}, ORB-SLAM3 \SI{7.25}{m}).
+Basalt therefore needs no tuning beyond the calibration correction; it was selected on 21~November 2026 (\cref{sec:reevaluation}).
+The live node uses the variant with four pyramid levels (\SI{3.23}{m}, within \SI{0.1}{m} of the default), because this configuration was validated end-to-end in real-time replays (\cref{sec:basalt-node}).
+
+\paragraph{Systematic parameter search.}
+% K125, K126, K143
+To check whether a broader search would change this conclusion, three random searches over 16 parameters of Basalt's optical-flow front end and estimator (grid size, pyramid levels, flow iterations and recovery distance, epipolar threshold, keyframe policy, observation noise and Huber threshold, outlier threshold, initial bias weights, marginalisation ratio) were run overnight on the two Jetsons, with one run per configuration on the tuning recordings and the five best configurations confirmed with three runs on all seven recordings.
+Every configuration with \texttt{vio\_max\_states} set to five aborted on an internal assertion of the landmark block (143 of 273 and 93 of 204 configurations); with the default of three, none failed.
+The fair pick of the first and the third search, i.e.\ the configuration with the lowest mean ATE on the tuning recordings, improved the held-out ATE by \SI{5}{\percent} and \SI{18}{\percent}, and all ten top configurations of these two searches used a Huber threshold of \num{0.5} instead of \num{1.0}.
+% K128
+The fair pick of the second search, however, diverged on \texttt{polybahn\_sph} in three of three runs (path \SIrange{130}{142}{km} instead of \SI{346}{m}) while being the best configuration on the tuning recordings, so two tuning recordings are not enough to select a configuration safely.
+
+% K129, K145, K131
+\Cref{tab:search} compares the best configurations of all three searches at the measured time offset of \SI{+2}{ms}.
+All of them reduce the held-out ATE by \SIrange{20}{25}{\percent}, but three of them owe part of it to a denser feature grid that costs \numrange{2}{2.7} times the computing time of the default on four cores.
+Only one configuration gains at the cost of the default, and it was identified after the held-out results were known.
+With the scale aligned, every ATE in the table roughly halves, so the remaining error is dominated by the scale and not by the parameters.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Best Basalt configurations of three random searches at \SI{+2}{ms}, seven recordings, three runs each, mean of the per-recording medians against DLIO; CPU time per frame on four cores of Jetson~1 (\texttt{night\_rtk}). Only the configuration marked as fair pick was selected on the tuning recordings alone. Source: lab journal~\cite{autobike2026journal}.}
+  \label{tab:search}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{lSSSS}
+    \toprule
+    Configuration & {Tuning ATE (\si{m})} & {Held-out ATE (\si{m})} & {Held-out Sim3 (\si{m})} & {CPU (\si{ms})} \\
+    \midrule
+    Default & 1.567 & 3.149 & 1.554 & 9.0 \\
+    Search 3, fair pick & 1.197 & 2.521 & 1.104 & 22.3 \\
+    Search 1, best & 1.260 & 2.524 & 1.197 & 22.5 \\
+    Search 3, rank 5 (post hoc) & 1.337 & 2.499 & 1.075 & 8.5 \\
+    Search 2, rank 2 (post hoc) & 1.256 & 2.354 & 1.007 & 19.5 \\
+    \midrule
+    Search 3, rank 5, right $c_x$ \SI{+0.3}{px} & 1.131 & 1.545 & 1.062 & 8.5 \\
+    Search 2, rank 2, right $c_x$ \SI{+0.3}{px} & 1.102 & 1.389 & 1.001 & 19.5 \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\paragraph{Selection protocol.}
+% K148
+To test a selection rule that does not depend on two airfield recordings, a leave-one-recording-out cross-validation was run over all seven recordings: for each recording, the configurations were ranked on the other six and the pick was evaluated on the held-out one, from a pool of 145 configurations with the best three per fold confirmed in three runs.
+Selecting by the mean ATE over the six recordings picked the same configuration in seven of seven folds and reduced the held-out ATE from \SI{2.70}{m} to \SI{1.96}{m} (\SI{-27}{\percent}) without a failure; a rule that minimises the worst ratio to the default reached \SI{2.20}{m}, also without a failure.
+The rule used before, the mean over the two airfield recordings, picked the diverging configuration in the \texttt{polybahn\_sph} fold.
+Tuning on a varied set of recordings therefore transfers; the configuration chosen by the mean rule uses the dense feature grid, so its computing cost has to be part of the selection \tbd{OP-96}.
+
+\paragraph{Calibration and parameters combined.}
+% K147
+The calibration shift and the parameters act on different errors and add up: the configuration of rank 5 of the third search with the right principal point shifted by \SI{+0.3}{px}, both at the computing cost of the default, reduced the held-out ATE from \SI{3.15}{m} to \SI{1.55}{m} (\SI{-51}{\percent}); with the shift that is best on the held-out recordings, two configurations reached \SI{1.11}{m} with a scale of one, which we report only as an upper bound.
+The live node still uses the configuration of \cref{sec:basalt-node} until a proper calibration is available.
+
+% Figure for the calibration paragraph (place after "... (K98, K101)."):
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{figures/calib_cx_sweep.pdf}
+  \caption{Scale of the Basalt trajectory (similarity alignment to GNSS) as a function of an offset added to the horizontal principal point of the right camera, rollout bicycle's camera, default settings, one run per point.
+    The scale depends linearly on the offset and reaches 1 at about $+\SI{0.9}{px}$; the stars mark the correction finally used (\SI{0.9}{px} in both directions).
+    On the hangar run GNSS is only available outside the building.}
+  \label{fig:calib-sweep}
+\end{figure}
+
+\section{Weighting of Distant Points, Principal Point from GNSS and Robust Tuning}
+\label{app:three-measures}
+\paragraph{Weighting of distant points.}
+% K173, OP-147, docs/decisions/2026-11-27_night_protocol.md, results/2026-11-27_night_weighting/
+A distant point constrains the rotation well, but its stereo depth rests on a disparity of one or two pixels and is the first to be distorted by an error of the principal point.
+We therefore added an optional weight to Basalt's visual residuals: the information of an observation is multiplied by $w = \min\left(1, \max\left(w_\text{min}, d/d_0\right)\right)$, where $d = fB \cdot \rho$ is the disparity of the landmark from its inverse distance $\rho$ and $fB \approx \SI{19}{px.m}$.
+Optionally, the full weight is restored while the bicycle turns faster than a threshold, using the rotation rate from the IMU preintegration between two frames, so that distant points keep their weight where they help most.
+Without the switches set, Basalt runs bit-identically to the original.
+The weighting was tested under a protocol written before the first result~\cite{autobike2026weightprotocol}: 560 random configurations on four ETH recordings, the best twelve on all seven tuning recordings with three principal-point shifts, and the best three with two runs on all eleven recordings, with the Dübendorf segments held out until the last stage.
+All twelve best configurations weight every observation of a point, not only the left-right pair, and give full weight only to points nearer than about \SI{1.5}{m}, i.e.\ the weight falls roughly with the inverse depth.
+The results follow below.
+
+\paragraph{Factors.}
+For Basalt, the factors tested change the score by less than the differences between pipelines: without the IMU (visual odometry) it more than doubles to \SI{0.41}{m} with 9 of 33 runs failed; the unscaled accelerometer (\SI{0.185}{m}), the Kalibr time offset of \SI{4.8}{ms} (\SI{0.180}{m}), a maximum landmark depth of \SI{20}{m} (\SI{0.188}{m}) and the best tuned configuration (\SI{0.178}{m}) stay at the level of platform P (\SI{0.181}{m}).
+Limiting the depth to \SI{10}{m} makes it worse (\SI{0.265}{m}): on the open Dübendorf segments it is equal (\SI{0.121}{m} against \SI{0.125}{m}), in the city it loses (\SI{0.51}{m} against \SI{0.27}{m} on the ETH day recordings, three failed runs).
+The raw images with our own Kalibr calibration reach \SI{0.222}{m}, with the best shift of the right principal point at \SI{+0.5}{px}, and stay behind the corrected factory calibration.
+Basalt ran three times per recording and variant; its run-to-run spread is only \SI{0.001}{m}, for the other pipelines \SIrange{0.000}{0.045}{m}.
+The tuned configuration is therefore formally better than the run-to-run spread, but it was chosen in earlier searches with knowledge of these recordings, so its \SI{2}{\percent} are not a held-out improvement.
+A new search that tuned on the seven ETH and night recordings only and kept the Dübendorf segments for testing confirms this: the best of 61 configurations was \SI{18}{\percent} better on the tuning recordings but only \SI{1}{\percent} on Dübendorf (\SI{0.124}{m} against \SI{0.125}{m}), and the configurations found by changing one parameter at a time were up to \SI{31}{\percent} worse there (\cref{app:tuning}).
+% K173 (OP-147): weighting of distant points, results/2026-11-27_night_weighting/summary.md
+The weighting of distant points is the first change to Basalt that also held on the held-out segments.
+All three candidates of the final stage were better than the default by at least \SI{3}{\percent} on both the tuning recordings and Dübendorf, as the protocol required~\cite{autobike2026weightprotocol}.
+The best one lowered the leave-one-out score over all eleven recordings from \SI{0.181}{m} to \SI{0.162}{m} and the Dübendorf score at \SI{+0.3}{px} from \SI{0.125}{m} to \SI{0.111}{m} (\SI{-11}{\percent}), and it was better on ten of the eleven recordings, without a failed run.
+Restoring the full weight in turns contributed little: a configuration without it was nearly as good (\SI{0.114}{m} on Dübendorf).
+The weighting made the result only slightly less sensitive to the principal point (spread of the tuning score over the three shifts \SI{0.19}{m} instead of \SI{0.22}{m}), so it complements the calibration rather than replacing it.
+Very small weights can destabilise the estimator: two configurations of the second stage diverged on \texttt{polybahn\_sph} at the zero shift.
+
+\paragraph{Principal point per recording from GNSS.}
+% K174, results/2026-11-28_gnss_cx/, protocol docs/decisions/2026-11-28_night_protocol.md
+The best shift of the right principal point differs between recording days (\cref{sec:calib-sync}), and one shift for all recordings cannot fit them all.
+The u-blox receiver measures its velocity from the Doppler shift with an accuracy of about \SIrange{0.1}{0.2}{m/s} even without an RTK fix, and DLIO's speed agrees with it within \SIrange{0.7}{2.1}{\percent} on all eleven recordings.
+Since a wrong principal point mainly scales the trajectory, we chose the shift per recording so that the horizontal speed of Basalt matches the GNSS speed, on a grid from 0 to \SI{1.2}{px}, without using DLIO.
+The chosen shifts are \SIrange{0}{0.3}{px} for the recordings of 19 and 24~November and \SIrange{0.6}{0.9}{px} for those of 20~November, i.e.\ the rule recovers the change between days.
+With these shifts the weighted score of the weighted Basalt configuration falls from \SI{0.162}{m} to \SI{0.131}{m}, and the Dübendorf segments reach \SI{0.097}{m}, below the S1 limit of \SI{0.10}{m}; the default configuration falls from \SI{0.181}{m} to \SI{0.138}{m}.
+Choosing the best shift per recording with knowledge of DLIO would give \SI{0.120}{m}; most of the remaining difference comes from Clausius, where the city GNSS speed deviates most from DLIO, and from the hangar.
+Because our recordings come from only four days, a recording on a new day is needed to confirm the rule \tbd{OP-148}.
+
+\paragraph{Robust tuning.}
+% K175, K176, K177, K195; results/2026-11-30_robust_final/summary.md
+A second parameter search on top of the weighting, tuned at a single camera--IMU offset, gained about \SI{9}{\percent} on the tuning recordings but only \SIrange{1.5}{2.5}{\percent} on Dübendorf, and therefore failed the rule of at least \SI{3}{\percent} on both~\cite{autobike2026journal}.
+Shifting the IMU time stamps by a few milliseconds moves single recordings by up to \SI{10}{\percent}, so differences of \SIrange{2}{3}{\percent} between configurations lie within this sensitivity~\cite{autobike2026journal}.
+We therefore tuned once more with a robust objective, the mean over camera--IMU offsets of \SIlist{-4;0;+4}{ms}~\cite{autobike2026robustfinal}.
+The selected configuration, called \emph{robust~2} in the following, reaches a weighted score of \SI{0.120}{m} over all eleven recordings with the principal point from GNSS, against \SI{0.130}{m} for the weighted configuration and \SI{0.140}{m} for the default under the same objective, and \SI{0.092}{m} on Dübendorf (\SI{-4.2}{\percent}), without a failed run.
+Its margin on Dübendorf is of the order of the offset sensitivity, and variants without any mechanism reach \SIrange{0.120}{0.127}{m} (\cref{sec:results-turns}), so on new recordings \SIrange{0.12}{0.13}{m} is the honest expectation.
+
+\section{Overview of All Measures}
+\label{app:all-measures}
+% Storyline v1.2 (Marko, 30 Dec 2026): everything we tried on the odometry in one table. Values from this chapter, ch5, ch7 and appendices D, E; nothing new measured. Dani to check (OP-249).
+\Cref{tab:tuning-full} lists every measure we tried on the odometry with its effect.
+Three faults of the data chain had to be removed before any tuning, three measures lowered the error on held-out recordings, and all other changes were small, without effect or made the result worse.
+The rows were not all measured on the same recordings and at the same calibration; only the three measures of group~B build on each other and may be read as one chain from \SI{0.181}{m} to \SI{0.120}{m}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Everything tried on the odometry, with its effect. Unless stated otherwise: Basalt, error over \SI{10}{m} against DLIO, weighted over the eleven recordings (default \SI{0.181}{m}). Details in the sections given.}
+  \label{tab:tuning-full}
+  \small
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{@{}p{0.34\linewidth}p{0.40\linewidth}p{0.20\linewidth}@{}}
+    \toprule
+    Measure & Effect & Details \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{A. Faults in the data chain, removed before tuning}} \\
+    Stereo pairs matched by time stamp instead of running number & trajectory was about \SI{35}{\percent} too small; removed & \cref{app:data-chain} \\
+    Patch for IMU dropouts of \SIrange{20}{40}{ms} & ORB-SLAM3 crashed on four of five city recordings; removed & \cref{app:data-chain} \\
+    Right principal point shifted by \SI{+0.9}{px} & error of both pipelines reduced by a factor of about three; fits only the recording it was estimated on & \cref{app:data-chain,sec:calib-sync} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{B. Lowered the error, confirmed on held-out recordings}} \\
+    Weighting of distant points & \SI{0.181}{m} $\rightarrow$ \SI{0.162}{m} (\SI{-10}{\percent}) & \cref{app:three-measures} \\
+    Principal point per recording from the GNSS speed & \SI{0.162}{m} $\rightarrow$ \SI{0.131}{m} (\SI{-19}{\percent}) & \cref{app:three-measures} \\
+    Robust tuning (mean over three camera--IMU offsets) & \SI{0.131}{m} $\rightarrow$ \SI{0.120}{m} (\SI{-8}{\percent}); \SIrange{0.12}{0.13}{m} expected on new recordings & \cref{app:three-measures} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{C. Small or not transferable}} \\
+    Parameter search tuned on seven recordings & \SI{-18}{\percent} on the tuning recordings, \SI{-1}{\percent} on held-out Dübendorf & \cref{app:three-measures} \\
+    Tuning at a single camera--IMU offset & \SI{-9}{\percent} on the tuning recordings, \SIrange{-1.5}{-2.5}{\percent} held-out & \cref{app:three-measures} \\
+    Full weight for distant points in turns & \SI{0.114}{m} against \SI{0.111}{m} on Dübendorf & \cref{app:three-measures} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{D. No effect}} \\
+    Unscaled accelerometer, Kalibr time offset of \SI{4.8}{ms}, landmark depth limited to \SI{20}{m} & \SI{0.185}{m}, \SI{0.180}{m}, \SI{0.188}{m} against \SI{0.181}{m} & \cref{app:three-measures} \\
+    14 changes against the error in turns (gyroscope-predicted tracking, denser grid, lower corner threshold, full weight for distant points while turning) & none met the decision rule & \cref{sec:results-turns} \\
+    Gyroscope noise $\times 0.5$, $\times 3$, $\times 10$, bias random walk $\times 10$ & turns worse or unchanged & \cref{sec:results-turns} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{E. Made the result worse}} \\
+    Without the IMU (visual odometry) & \SI{0.41}{m}, 9 of 33 runs failed & \cref{app:three-measures} \\
+    Landmark depth limited to \SI{10}{m} & \SI{0.265}{m} & \cref{app:three-measures} \\
+    Raw images with our own Kalibr calibration & \SI{0.222}{m} & \cref{app:three-measures} \\
+    Fourth pyramid level, histogram equalisation & worse (\SI{+48}{\percent} with four levels) & \cref{sec:results-turns} \\
+    Infrared dot projector at night & scale error, not detected by the pipeline & \cref{sec:results-robustness} \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\section{Error in Turns}
+\label{sec:results-turns}
+% K193-K198, docs/analysis/2026-12-04_night_bottlenecks/ (pre-registration, steps 01b-13, reviews), results/2026-12-04_night_bottlenecks/
+Turns are the largest remaining error source of the final Basalt configuration (far-point weighting, principal point from GNSS, camera--IMU offset \SI{-4}{ms}, weighted score \SI{0.120}{m}), introduced as robust~2 in \cref{app:three-measures}.
+We classified the \SI{10}{m} segments of all eleven recordings from the reference and the images only, never from the error: a segment is a turn if the DLIO heading changes by more than \SI{30}{\degree}, low-texture if its mean corner count is in the lowest \SI{15}{\percent}, and straight otherwise.
+The 101 turn segments (\SI{13}{\percent} of 781) have a median error of \SI{0.22}{m} (\SI{0.27}{m} on the ETH recordings), twice that of the 577 straight segments (\SI{0.11}{m}); low-texture segments are not worse than straight ones (\SI{0.10}{m}).
+Over 28 complete turns the course change of Basalt matches DLIO on average (slope \num{1.002} for left and \num{1.009} for right turns), but scatters by a median of \SI{2.2}{\degree} per turn, and the scatter grows with the rotation rate (Spearman $\rho = 0.53$).
+The turn error is therefore a random heading error per turn, not a systematic scale error of the rotation.
+
+\paragraph{Front-end changes.}
+In a pre-registered night~\cite{autobike2026bottleneckprereg} we tested 14 changes to the front end and the weighting, each at three camera--IMU offsets on all eleven recordings, followed by eleven exploratory variants including three placebos without a mechanism.
+The changes were gyroscope-predicted KLT tracking~\cite{hwangbo2009klt}, a denser detection grid and a lower FAST threshold while turning, contrast-limited histogram equalisation, a fourth pyramid level, and full weight for distant points while turning, which constrain the rotation best~\cite{kaess2009flow}.
+None of them met the decision rule, and the pyramid level and the histogram equalisation made the result worse (weighted score \SI{+48}{\percent} with four levels).
+Gyroscope prediction cannot matter here, because the rotation moves the image by only \SI{1.4}{px} per frame in the median (\SI{5.6}{px} at the 95th percentile) during turns, which the three-level pyramid already covers.
+The placebos changed the weighted score by up to \SI{5}{\percent} (\SIrange{0.120}{0.127}{m}), so effects below about \SIrange{8}{14}{\percent} per class cannot be detected with eleven recordings, and the \SI{0.120}{m} of the selected configuration contains some in-sample optimism.
+
+\paragraph{Reference and evaluation.}
+The yaw rates of Basalt and DLIO are offset by \SI{17.5}{ms} (median over the eleven recordings, \SIrange{10}{30}{ms}), consistent with DLIO turning later than the vehicle in fast turns.
+Correcting this offset lowers the median turn error by only \SI{3}{\percent} on the ETH recordings and \SI{16}{\percent} on Dübendorf, and a lever arm between the two body frames fitted on the ETH recordings did not carry over to Dübendorf.
+Against GNSS on the Dübendorf segments, the excess error of turns over straight segments is \SI{0.169}{m} for Basalt but only \SI{0.092}{m} for DLIO, so most of the turn error lies in Basalt and not in the reference.
+
+\paragraph{IMU.}
+The gyroscope of the camera agrees with DLIO: over \SI{1}{s} windows the ratio of the rotation angles is \num{0.976} (median over the recordings, \numrange{0.95}{1.01}), and such a small systematic deviation cannot produce a random error per turn.
+Changing the gyroscope noise density by factors of 0.5, 3 and 10, or its bias random walk by a factor of 10, made turns worse or did not change them; a three times higher accelerometer noise lowered the ETH turn error by \SIrange{4}{5}{\percent} at all three camera--IMU offsets, but raised it on the Dübendorf segments by \SI{16}{\percent} on average, so it failed the rule written before the runs~\cite{autobike2026bottleneckprereg}.
+
+\paragraph{Features.}
+Basalt does not lose features in turns: turn segments have as many landmarks in the window as straight ones (median 66 against 62) and the same track length (\num{10.9} against \num{10.8} observations per landmark).
+The cross-track error, which reflects the heading, does not depend on the number of landmarks or the track length (Spearman $|\rho| \leq 0.15$), but it grows with the rotation rate, both in turns ($\rho = 0.36$) and on straight segments ($\rho = 0.24$).
+The turn error is therefore a property of how the estimator handles fast rotation, not of the feature supply; untested explanations are motion blur (about \SI{0.6}{px} at \SI{13}{\degree\per\second} with \SI{10}{ms} exposure, more at night) and the IMU noise model under vibration.
+% K246 (E4 of the 8 Dec evaluation)
+A dedicated turn test on 8 December shows a second effect in tight turns~\cite{autobike2026eval8dec}: in 30 turn episodes at no less than \SI{80}{\percent} of the rotation-rate limit of the path-following controller (\SI{26.7}{\degree\per\second}; 11 episodes above it, up to \SI{40.5}{\degree\per\second}), the heading change of Basalt matched DLIO within \SI{1.3}{\degree} in the median (at most \SI{4.8}{\degree} over 90 run-episodes), but the distance travelled over the episode and the following \SI{5}{s} was short by \SI{16}{\percent} in the median (ratio to DLIO \num{0.84}, range \numrange{0.51}{0.99}).
+In tight turns Basalt thus loses distance rather than heading.
+We did not tune further and report the turn error as a limitation; an external heading reference, for example the GNSS course over ground or the steering angle and wheel speed of the bike in a downstream filter, would bound it (\cref{ch:conclusion}).
+The steering encoder of the bike, logged passively in the turn test, follows the curvature of the DLIO path linearly (correlation \num{-0.997}, straight ahead at count 3666 instead of the team default 3850)~\cite{autobike2026turntest}; we did not use it to evaluate Basalt, because DLIO already provides the reference heading.
+
+
+\section{Final Configuration}
+\label{app:final-config}
+\chgon
+\Cref{tab:final-config} lists the parameters of the final configuration (robust~2) that differ from the defaults of Basalt~\cite{autobike2026robustfinal}.
+The right principal point is set per recording from the GNSS speed, and the camera--IMU time offset is \SI{+2}{ms}.
+
+\begin{table}[htbp]
+  \centering\small\chgon
+  \caption{Final configuration of Basalt (robust~2). Parameters that are not listed keep their default.}
+  \label{tab:final-config}
+  \begin{tabular}{llc}
+    \toprule
+    Part & Parameter & Value \\
+    \midrule
+    Weighting of distant points & mode (all observations of a point) & 2 \\
+     & disparity of full weight $d_0$ & \SI{20.4}{px} \\
+     & minimum weight $w_\text{min}$ & 0.2 \\
+     & full weight in turns & off \\
+    Optical flow & detection grid size & \SI{60}{px} \\
+     & epipolar error & 0.003 \\
+     & maximum iterations & 9 \\
+     & maximum recovered distance (squared) & 0.09 \\
+     & pattern & 52 \\
+    Estimator & maximum keyframes & 10 \\
+     & minimum frames after a keyframe & 3 \\
+     & keypoint share for a new keyframe & 0.8 \\
+     & Huber threshold of the observations & 0.5 \\
+     & standard deviation of the observations & 0.25 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\chgoff
+
+\section{The Basalt ROS~2 Node}
+\label{sec:basalt-node}
+
+Basalt~\cite{usenko2020basalt} has no ROS~2 interface, so we wrote a node that connects it to the software stack of the bicycle.
+
+\paragraph{Build.}
+Basalt brings its own versions of its dependencies through vcpkg, which differ from those of ROS~2 Humble.
+The node is therefore compiled inside Basalt's own CMake project as an optional target and linked against the ROS~2 libraries, instead of as a regular ROS package that would mix two versions of the same libraries in one process.
+% K111
+A pitfall was that adding all include directories of ROS~2 blindly shadows system headers; only the needed packages are added.
+
+\paragraph{Data flow.}
+The node subscribes to the rectified left and right images and to the camera IMU, pairs the images by time stamp and feeds Basalt's optical-flow front end and estimator, which run in their own threads.
+If the front end falls behind, new frames are dropped instead of delaying the IMU or the ROS executor.
+% K138
+The images were first paired with the approximate-time synchroniser of ROS~2, which emits a pair only when the next frame arrives and so delayed every frame by one frame period (\SI{33}{ms} median); because the camera driver stamps the two images about \SI{15}{\micro\second} apart, exact-time pairing never matches.
+The node now emits a pair as soon as both images with stamps within \SI{2}{ms} have arrived, which reduced the time from image arrival to the published pose in a real-time replay from \SI{51.9}{ms} to \SI{21.5}{ms} (median; \SI{67.5}{ms} to \SI{33.5}{ms} at the 95th percentile) with unchanged accuracy.
+IMU samples with a time stamp that is not strictly increasing are discarded, because Basalt's preintegration requires monotonic time.
+% K88
+% K116
+The same check is applied to the image pairs.
+In the first live test, the camera driver derived its stamps from the host clock, and an adjustment of that clock of about \SI{20}{ms} produced an image stamp earlier than its predecessor; Basalt aborted on an internal assertion and the odometry stopped.
+The driver now maps the device time to host time monotonically and absorbs clock steps gradually, the node drops non-increasing image stamps, and the launch file restarts the node if it terminates.
+With these changes, the node ran for \SI{38}{min} in the full stack through 68 clock corrections larger than \SI{2}{ms} without an interruption.
+
+\paragraph{Output frames.}
+Basalt estimates the pose of the IMU in a world frame whose $z$ axis is aligned with gravity at the first frame and whose yaw is arbitrary.
+The node converts it to the pose of \texttt{base\_link} with the camera--IMU extrinsic from the calibration and the camera pose on the vehicle, and expresses it in an odometry frame that starts at the first pose with zero yaw and keeps $z$ aligned with gravity.
+This is the same convention as the DLIO odometry~\cite{chen2023dlio}, so the downstream components (elevation map, Nav2) can consume either source.
+The camera pose on the vehicle is taken from the static transform of the existing camera mount.
+The twist is the estimated velocity rotated into \texttt{base\_link} and the bias-corrected gyroscope rate; the covariances are fixed parameters, not an estimate.
+
+\paragraph{Start and reset.}
+Unlike ORB-SLAM3, which needs \SIrange{22}{32}{s} of motion before its odometry is usable, Basalt initialises from the accelerometer at the first frame, so the odometry starts with the first image, also when standing still.
+Basalt has no relocalisation, so a diverged estimate does not recover by itself.
+The node therefore checks every state (finite values, speed below \SI{8}{m/s}, position step between two states below \SI{1}{m}, accelerometer bias below \SI{2}{m/s^2}) and, if a check fails, tears down and rebuilds the Basalt pipeline.
+The first pose of the new pipeline is attached to the last valid pose, so the published odometry continues without a jump; a status topic reports the reset to the rest of the stack.
+% K115
+In a real-time replay with a reset forced while moving, the odometry paused for \SI{0.1}{s}, continued without a jump across the reset and returned to \SI{30}{Hz}; the reset increased the ATE on the \SI{305}{m} loop from \SI{0.98}{m} to \SI{1.79}{m}, because the new pipeline starts with zero velocity and inherits the heading error accumulated so far.
+A real divergence did not occur on our recordings, so the automatic trigger is tested only through this forced reset.
+
+\paragraph{Validation.}
+% K112
+Replaying the raw recordings in real time through the rectification and the node gave \SIrange{29.9}{30.0}{Hz} odometry and the same accuracy as the offline runs on all seven sequences (\cref{sec:results-live}).

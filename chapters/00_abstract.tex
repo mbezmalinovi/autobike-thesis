@@ -1,22 +1,19 @@
-% Rewritten 30 Dec 2026 (web chat) along storyline v1.2; revised the same day after Marko's comments (paragraphs, no 'CPU alone', failure criteria, 162 obstacles, prices cited in ch1).
+% Separate draft, 31 Dec 2026: shortened from 654a219, third question (computing) added.
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 The autonomous shared bicycle AutoBike localizes itself and maps the ground with a LiDAR whose cost, together with the onboard computer it requires, dominates the price of the sensor setup.
-\chg{This thesis investigates whether the stereo camera already mounted on the bicycle can replace the LiDAR in its two tasks: the localization, with stereo visual-inertial odometry (VIO), and the elevation map, with stereo depth.}
+This thesis investigates whether the stereo camera already mounted on the bicycle can replace the LiDAR in its two tasks, the localization and the elevation map, \chg{and how much computing capacity the camera-based pipeline needs.}
 
-\chg{For both tasks, the goals are derived from the use case, so that the bicycle operates safely:} the odometry has to bridge a GNSS outage of \SI{60}{m} with less than \SI{1.5}{m} longitudinal and \SI{2.15}{m} lateral error so that the waypoints stay reachable, and the map must neither miss nor misplace obstacles of \SI{10}{cm} so that the bicycle does not collide.
+For the localization, four open-source visual-inertial odometry (VIO) pipelines were compared on eleven own recordings against the LiDAR odometry DLIO and RTK-GNSS.
+Basalt was selected: it had the lowest local error, no failed run and ran at twice real time on four CPU cores.
+A weighting of distant points, a calibration correction from the GNSS speed and robust tuning lowered its error over \SI{10}{m} from \SI{0.18}{m} to \SI{0.12}{m}.
+The odometry has to bridge a GNSS outage of \SI{60}{m} with less than \SI{1.5}{m} longitudinal and \SI{2.15}{m} lateral error.
+In simulated outages on open ground its median error stays within both limits, while the 95th percentile of the lateral error exceeds its limit after \SI{50}{m}.
 
-From three comparison studies, eight candidate pipelines were narrowed down to four, which were evaluated on the EuRoC benchmark and on eleven own recordings of the bicycle against the LiDAR odometry DLIO and RTK-GNSS.
-Basalt was selected: it had the lowest local error (\SI{0.18}{m} per \SI{10}{m}) \chg{and ran at twice real time on four CPU cores, and none of its runs crashed, tracked less than \SI{90}{\percent} of a recording or ended with a trajectory error of more than three times the median of all pipelines.}
-\chg{ORB-SLAM3, OKVIS2 and OpenVINS failed more often by these criteria or were not real-time capable.}
-Integrated as a ROS~2 node, it runs live at \SI{30}{Hz} in the bicycle's software stack.
-A weighting of distant points, a calibration correction from the GNSS speed and robust tuning lowered its local error to \SI{0.12}{m}.
-In simulated GNSS outages on open ground its median error stays within both limits after \SI{60}{m}, while the 95th percentile of the lateral error exceeds its limit after \SI{50}{m}; DLIO bridges about twice the distance \tbd{Dani, OP-249}.
+For the elevation map, built from the stereo depth of the camera, three safety goals were tested on 162 obstacles in recordings of one afternoon: the map missed one obstacle, more than \SI{4.5}{m} ahead, placed one more than \SI{0.45}{m} to the side and placed none more than \SI{0.17}{m} too far at \SI{1}{m}.
+In recordings of the same morning, in which the stereo calibration was off by about one pixel, the map could not be judged, and it forbids too much free ground to be usable for the planner yet.
 
-% 188 obstacles in the LiDAR map of the afternoon recordings (K292), 26 of them LiDAR artifacts by Marko's hand labels, 162 real ones (K298). Same result as the final presentation: 1 missed, 1 over 45 cm, 0 over 17 cm.
-\chg{The elevation map from stereo depth was tested on 162 real obstacles in recordings with an intact stereo calibration: it missed one, more than \SI{4.5}{m} ahead, placed one more than \SI{0.45}{m} to the side and placed none more than \SI{0.17}{m} too far at \SI{1}{m}.}
-In recordings of the same day in which the calibration was off by one pixel it could not be judged, and it forbids too much free ground to be usable for the planner yet.
+\chg{In real time the Basalt node needs about 3.5 of the twelve cores of the onboard computer, and together with the rest of the navigation stack about five; scaled by the clock frequency this corresponds to about three performance cores of a low-cost ARM board, which has four, but this was not measured on such a board.}
 
-The main limits of both tasks are the stereo calibration, which changed between and within recording days, and the short baseline of the camera; both had a larger effect than the choice of the pipeline or its parameters.
-\chg{At list prices, replacing the LiDAR and the onboard computer by the camera and a low-cost ARM board would reduce the sensor and computing cost per bicycle by about \SI{82}{\percent}.}
+The main limits of both tasks are the stereo calibration, which changed within one day, and the short baseline of the camera; both had a larger effect than the choice of the pipeline or its parameters.
 With this camera the replacement is not yet complete; a check of the calibration at every start and a camera with a larger baseline are the next steps.

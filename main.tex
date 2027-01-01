@@ -1,8 +1,11 @@
 % ============================================================================
 %  Bachelor Thesis AutoBike: Stereo VIO as a replacement for the LiDAR
-%  Compile with pdfLaTeX + BibTeX (Overleaf default).
+%  Restructured version of 31 Dec 2026 (Introduction, Odometry, Elevation Map, Computing, Discussion,
+%  Conclusion; Appendix A-D), built from 654a219.
+%  The complete old version is kept on the branch backup/alte-fassung (commit 654a219).
+%  Compile with pdfLaTeX + BibTeX.
 % ============================================================================
-\documentclass[11pt,a4paper,twoside,openright]{report}
+\documentclass[11pt,a4paper,twoside,openany]{report}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -28,15 +31,17 @@
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 
-% Placeholder for values that still have to be filled in or confirmed
-% Change marking (Marko, 30 Dec 2026): text that Claude changed is red in the PDF, so that only the red parts need to be read.
-% \chg{...} marks sentences, \chgon ... \chgoff marks blocks. Before submission: \showchangesfalse (then nothing is colored).
+% Change marking: in this draft red marks only content that is NEW against 654a219
+% (text that was merely moved or shortened is black). Before submission: \showchangesfalse.
 \newif\ifshowchanges
 \showchangestrue
 \newcommand{\chgon}{\ifshowchanges\color{red}\fi}
 \newcommand{\chgoff}{\ifshowchanges\normalcolor\fi}
 \newcommand{\chg}[1]{{\chgon #1}}
+% Placeholder for values that still have to be filled in or confirmed
 \newcommand{\tbd}[1]{\colorbox{yellow!50}{\strut TBD: #1}}
+
+\setcounter{tocdepth}{1}
 
 \begin{document}
 
@@ -45,32 +50,25 @@
 \input{chapters/00_abstract}
 \tableofcontents
 
-\cleardoublepage
+\clearpage
 \pagenumbering{arabic}
 \input{chapters/01_introduction}
-\input{chapters/02_background}
-\input{chapters/03_requirements}
-\input{chapters/04_pipeline_selection}
-\input{chapters/05_camera}
-\input{chapters/06_implementation}
-\input{chapters/07_evaluation}
-\input{chapters/08_discussion}
-\input{chapters/09_conclusion}
+\input{chapters/02_odometry}
+\input{chapters/03_elevation_map}
+\input{chapters/04_computing}
+\input{chapters/05_discussion}
+\input{chapters/06_conclusion}
 
-\cleardoublepage
+\clearpage
 \phantomsection
 \addcontentsline{toc}{chapter}{Bibliography}
 \IfFileExists{IEEEtran.bst}{\bibliographystyle{IEEEtran}}{\bibliographystyle{ieeetr}}
 \bibliography{references}
 
 \appendix
-\input{appendix/A_search_path}
-\input{appendix/B_rk3588}
-\input{appendix/C_selection_details}
-\input{appendix/D_calibration_tuning}
-\input{appendix/E_evaluation_details}
-\input{appendix/F_elevation_map}
-\input{appendix/G_gnss}
-\input{appendix/H_sensor_head}
+\input{appendix/A_odometry_tuning}
+\input{appendix/B_camera_calibration}
+\input{appendix/C_elevation_map}
+\input{appendix/D_computing}
 
 \end{document}

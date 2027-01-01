@@ -1,10 +1,38 @@
-\chapter{Elevation Map Studies in Detail}
+% Separate draft, 31 Dec 2026. Assembled word for word from 654a219: appendix F and ch7 (count per obstacle, morning).
+\chapter{Additional Elevation Map Results}
 \label{app:elevation}
-This appendix documents the test of the Basalt pose on the elevation map and the studies of the stereo depth that preceded the comparison of the maps as the planner sees them (\cref{sec:results-elevation}).
+
+\section{Count per Obstacle and Hand Labels}
+\label{app:objects}
+% K292 (results/2026-12-17_objects), K298 (results/2026-12-30_objects_hand_labels): exploratory, post hoc
+The goals are counted per obstacle~\cite{autobike2026objects}.
+An obstacle is a group of touching cells that are lethal by the step criterion in the LiDAR map, without inflation, \SIrange{0.5}{6.2}{m} ahead and in the view of the camera; long obstacles such as walls are cut into pieces of about \SI{1}{m}.
+The camera map marks an obstacle if it has a lethal cell within \SI{1.0}{m} of at least half of the obstacle's cells, and the displacement is the median shift from the obstacle's cells to the nearest lethal cells of the camera map.
+The three afternoon recordings that had not been used for any earlier selection contain 188 such obstacles.
+Automatically, the camera map marks \SIrange{95}{100}{\percent} of them per distance band, and \SIrange{87}{93}{\percent} lie within both tolerances, while a place without an obstacle, mirrored to the other side of the bicycle, passes the same test in only \SIrange{18}{38}{\percent} of the cases.
+We then looked at the pictures of the 46 cases that the automatic count did not pass and labeled 43 of them by hand~\cite{autobike2026handlabels}.
+In 26 cases the LiDAR map shows an obstacle where the picture shows none; without them 162 obstacles remain.
+M1: one obstacle is not marked, \SIrange{4.5}{6.0}{m} ahead.
+% The final presentation names this case 'the barrier, 65 cm'; the recount gives 0.70 m for case turn_day_ir1_b-006, which has no hand label (Marko to confirm).
+M2: no obstacle is displaced sideways by more than \SI{0.45}{m} in the median over its observations; one exceeds the limit in a single observation (\SI{0.70}{m}).
+M3: none of the 80 obstacles within \SI{1}{m} ahead is placed more than \SI{0.17}{m} too far.
+With the calibration of the afternoon the camera map thus meets M3 and misses M1 and M2 by one obstacle each, both far ahead of the bicycle.
+
+Four limits apply.
+Of the 188 obstacles, 140 come from one recording whose map is tilted by about \SI{8}{\degree}~\cite{autobike2026tilt}.
+The rule for `marked' is lenient.
+The hand labels were set by one of the authors, 142 of the 162 obstacles passed automatically and most of these were not looked at, and three cases remained unclear.
+The count was defined after the recordings and after the first test, so it is exploratory.
+
+\paragraph{The morning cannot be judged.}
+On the four morning recordings of the same set the automatic count gives almost the same shares as in the afternoon, \SIrange{84}{88}{\percent} within both tolerances, but a place without an obstacle passes just as often, in \SIrange{80}{89}{\percent} of the cases~\cite{autobike2026objects}.
+The camera map has lethal cells on 9, 21 and \SI{33}{\percent} of the cells without a LiDAR obstacle in the three distance bands, against 3, 6 and \SI{10}{\percent} in the afternoon, so nearly every place has one within reach.
+In the morning the test cannot tell whether the camera sees an obstacle.
+
 \section{Elevation Map with the Basalt Pose}
 \label{sec:results-map-pose}
 % K201, K202, OP-165: results/2026-12-05_map_consistency/ (README, summary.csv, decision.json, facts.md)
-The requirements S1--S3 (\cref{ch:requirements}) were derived from the cell size and the smallest step of the elevation map, not measured on a map.
+The requirements S1--S3 (\cref{app:calib-tuning}) were derived from the cell size and the smallest step of the elevation map, not measured on a map.
 To test the pose against its consumer directly, we fused the same LiDAR points of three recordings (Dübendorf~2, \texttt{gehsteg\_lee}, \texttt{polyterrasse\_voll}) into local elevation maps twice, once with the DLIO pose and once with the Basalt pose, so that every difference between the two maps comes from the pose alone~\cite{autobike2026mapprereg}.
 The maps follow the team's configuration of the GPU elevation mapping~\cite{miki2022elevation}: \SI{0.1}{m} cells, \SI{14}{m} side length centred \SI{4}{m} ahead of the vehicle, point variance $0.03\,r^2$, Mahalanobis gate and height drift compensation.
 We built a map every second, from the scans of the last \SI{10}{s} up to \SI{15}{m} range (like the LiDAR-fed map) and of the last \SI{3}{s} up to \SI{5}{m} (like a map from stereo depth), 771 instants in total.
@@ -54,7 +82,7 @@ The reference is the LiDAR map with the DLIO pose up to \SI{5}{m}; its noise flo
 To separate the depth from the pose, the stereo map is built once with the DLIO pose (and the camera mounting fitted to DLIO, \cref{sec:results-map-pose}) and once with the Basalt pose, which is the camera-only system.
 
 Besides the median height difference and the false steps of \cref{sec:results-map-pose}, we count obstacles, i.e.\ cells more than \SI{0.10}{m} above the ground plane of their own map, and report the precision (share of the stereo obstacles that the LiDAR map also has) and the recall (share of the LiDAR obstacles that the stereo map also has), as well as the coverage (share of the LiDAR cells that the stereo map also fills).
-The decision rule, written before the maps were computed, required for the stereo map with the DLIO pose on Dübendorf~2 and \texttt{gehsteg\_lee} a median height difference of at most \SI{0.025}{m} (half the smallest step of S2, \cref{ch:requirements}), at most twice the false steps of the noise floor, precision and recall of at least \num{0.8} and a coverage of at least \SI{50}{\percent}.
+The decision rule, written before the maps were computed, required for the stereo map with the DLIO pose on Dübendorf~2 and \texttt{gehsteg\_lee} a median height difference of at most \SI{0.025}{m} (half the smallest step of S2, \cref{app:calib-tuning}), at most twice the false steps of the noise floor, precision and recall of at least \num{0.8} and a coverage of at least \SI{50}{\percent}.
 
 The first attempt with the unchanged parameters of the team node failed every criterion except the coverage (\cref{tab:stereo-map}, rows \enquote{v1}).
 The ground is filled to \SIrange{81}{83}{\percent} and mostly within a few centimetres, but vertical structures such as railings, walls and parked bicycles are smeared into streaks along the viewing rays, which produce false obstacles, and the stereo ground is tilted by \SIrange{1.3}{2.5}{\degree} against the LiDAR ground even with the DLIO pose.
@@ -108,7 +136,7 @@ On 8 December we recorded 13 approaches to a step, frontal and from the side, wi
 The map builder, the region and the rule are those of \cref{tab:stereo-map}, with the limit for the false steps again twice the noise floor of the LiDAR map of each recording; the camera mounting was corrected per recording from the ground plane at the stops, and the camera-only variant uses the Basalt pose.
 No recording passed: 0 of 13 with the DLIO pose and 0 of 11 with the Basalt pose.
 At 800P the height is no longer the problem (median $|\Delta h|$ \SIrange{0.008}{0.020}{m} on all six recordings, against \SIrange{0.030}{0.045}{m} at 400P by day), but the false steps stay at \numrange{45}{129} per 1000 cell pairs against a limit of \numrange{5}{14}, and the precision (\numrange{0.16}{0.53}) and the recall (\numrange{0.09}{0.71}) remain far below \num{0.8}.
-At night the dots give the fewest false steps, which is the opposite of what they do to the VIO (\cref{ch:camera}).
+At night the dots give the fewest false steps, which is the opposite of what they do to the VIO (\cref{sec:results-robustness}).
 Of the objects in the LiDAR map at the stops, the OAK map matches \SIrange{21}{58}{\percent} (\SIrange{54}{58}{\percent} at 800P), with a median height error of \SIrange{5.6}{16.4}{cm} for the matched ones, so object heights cannot be read from it to the accuracy of the map.
 At 800P the PoE link is at its limit: the recordings carry \numrange{18.5}{19.6} of \SI{20}{Hz} images and \numrange{9.5}{10.1} of \SI{15}{Hz} depth frames.
 
@@ -159,7 +187,7 @@ The reason is the persistence: the team's map invalidates a cell only when it re
 \section{First Test: the Camera Map Against a LiDAR Map}
 \label{app:first-map-test}
 % Moved word for word from ch7 'Elevation Map from Stereo Depth' (storyline v1.2, 30 Dec 2026).
-The following paragraphs document the pre-registered tests of the camera map against the LiDAR map and the exploratory analyses that followed them, as they were written before the goals M1 to M3 of \cref{sec:goals} replaced their criteria.
+The following paragraphs document the pre-registered tests of the camera map against the LiDAR map and the exploratory analyses that followed them, as they were written before the goals M1 to M3 of \cref{sec:goals-map} replaced their criteria.
 
 \paragraph{Stereo depth compared cell by cell.}
 % K203, K206, K242-K256; details in the appendix
@@ -225,7 +253,7 @@ With the Basalt pose instead of DLIO, on the five fresh rides with a live Basalt
 This comparison used the camera mounting of the live Basalt node (\SI{10}{\degree} pitch) instead of the hand-eye fit, that is, the camera-only system as it was configured on the bike~\cite{autobike2026defenseaudit}.
 The pose is therefore not what limits the camera map; the depth is.
 These results come from one day and one site, with the LiDAR map, itself not free of errors, as the reference.
-Within these limits, the elevation map from the stereo camera of the bike cannot replace the LiDAR map: no filtering of the depth or the map closes a gap of one to two orders of magnitude in phantom area, because every filter only trades phantom against missed obstacles (\cref{sec:disc-limits}).
+Within these limits, the elevation map from the stereo camera of the bike cannot replace the LiDAR map: no filtering of the depth or the map closes a gap of one to two orders of magnitude in phantom area, because every filter only trades phantom against missed obstacles (\cref{sec:disc-map}).
 
 \paragraph{Morning and afternoon.}
 % K274, K284, K285, K286, K287, K293, K294, K296; all exploratory, after the test

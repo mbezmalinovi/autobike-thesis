@@ -1,0 +1,46 @@
+% Separate draft, 31 Dec 2026. Assembled word for word from 654a219 ch7 (elevation map: state of the stereo calibration, causes, corrections).
+\chapter{Camera Calibration}
+\label{app:camera-calibration}
+
+This appendix documents the state of the stereo calibration in the recordings for the elevation map, what we checked to find its cause and what the corrections did.
+The calibration of the camera for the odometry is documented in \cref{sec:calib-sync}.
+
+\section{State of the Stereo Calibration on 8 December}
+% K274, K284-K287; all recordings of 8 Dec 2026
+All recordings for the map were made on 8~December at one site: eight before noon, nine in the afternoon and three after dark.
+Two measurements of the depth itself, which do not depend on the map, separate them.
+The rows of the rectified left and right images are offset by \SIrange{0.92}{0.97}{px} in the recordings before noon and by \SIrange{0.11}{0.21}{px} in the afternoon, and against a reference board at a known distance the disparity of the morning recordings is too small by \SI{1.05}{px} (\SI{95}{\percent} interval 0.92 to 1.19)~\cite{autobike2026perbag,autobike2026disparityfix}.
+The stereo geometry was therefore off by about one pixel in the morning and by a fraction of that in the afternoon.
+% Marko, 30 Dec 2026
+Between the two groups the camera or the on-board computer was restarted; no other change is known, and nobody recalibrated the camera.
+
+One pixel is a large error for this camera.
+A stereo camera finds each point of the left image again in the right image and computes the distance from how far the point has shifted, the disparity.
+It searches along the same image row, so an offset between the rows of one pixel makes it compare the wrong rows and find a wrong partner or none.
+The shift itself is small: with a baseline of \SI{7.5}{cm} the ground \SIrange{4}{6}{m} ahead covers about 16 of the 400 image rows, and at \SI{5.8}{m} one pixel of disparity corresponds to \SI{1.6}{m} of depth~\cite{autobike2026journal}.
+A ground point whose distance is wrong by that much also lands at a wrong height in the map, and a wrong height next to a correct one is a step.
+
+The effect on the map is large.
+The phantom area, the area that only the camera map forbids, is \SIrange{21}{58}{\percent} of the area known to the LiDAR (median \SI{32}{\percent}) in the eight recordings before noon, \SIrange{6}{11}{\percent} in eight of the nine afternoon recordings and \SIrange{16}{20}{\percent} in the three after dark, with the step criterion alone and lethal cells inflated by \SI{0.30}{m}~\cite{autobike2026perbag}.
+The ninth afternoon recording reaches \SI{23}{\percent}, about half of which is an artifact of a pose frame tilted by \SI{8}{\degree}~\cite{autobike2026tilt}.
+We therefore judge the goals on the afternoon recordings and treat the morning recordings as made with a faulty calibration.
+
+\chg{The first afternoon recording, at 14:17 and the first at the higher resolution, has a row offset of \SI{1.75}{px} and \SI{11}{\percent} phantom area; the later afternoon recordings have \SIrange{0.11}{0.21}{px}~\cite{autobike2026perbag}. The row offset alone is therefore not the cause.}
+
+\section{What We Checked to Find the Cause}
+% K287, K293, K294, K295; journal 18 Dec 2026
+The infrared projector and whether the bicycle moves do not explain the difference~\cite{autobike2026perbag}.
+Turning raises the morning phantoms, from \SI{33.5}{\percent} at yaw rates below \SI{5}{\degree\per\second} to \SI{58.1}{\percent} at \SIrange{15}{30}{\degree\per\second}, but it does not cause the gap to the afternoon, where the shares are \SI{10.1}{\percent} and \SI{13.3}{\percent}~\cite{autobike2026perbag,autobike2026journal}.
+The resolution does not explain it either: the afternoon recordings at 400P have \SIrange{6}{8}{\percent}~\cite{autobike2026journal}.
+A tilted pose frame explains half of the phantom area of one afternoon recording, not the morning~\cite{autobike2026tilt}.
+What remains is the calibration state itself: the row offset and the disparity offset of about one pixel each.
+Why the camera was in this state in the morning and not in the afternoon is open; the restart in between is the only known change.
+
+\section{What the Corrections Did}
+% K285, K274, K296
+We tried to repair the morning recordings after the fact.
+Correcting the disparity offset in the four morning rides lowered the missed share of the forbidden area from 30, 19 and \SI{11}{\percent} to 17, 6 and \SI{4}{\percent} in the three distance bands, but raised the phantom area by \SI{5.6}{\percent}~\cite{autobike2026disparityfix}.
+Deleting small lethal patches of fewer than 100 cells does the opposite: it lowered the phantom area by \SI{26}{\percent} but raised the missed area~\cite{autobike2026blobfilter}.
+With both measures together the morning still has about three times the phantom share of the uncorrected afternoon, \SI{33.3}{\percent} against \SI{10.5}{\percent}~\cite{autobike2026measures}.
+The corrections thus help less than a correct calibration at the time of the recording.
+The reason is that the camera computes the depth on board during the ride (\cref{sec:impl-elevation}): the wrong matches are part of the stored depth, and a later correction can shift the distances but cannot undo them.

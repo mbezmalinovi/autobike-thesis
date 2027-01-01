@@ -1,0 +1,103 @@
+% Separate draft, 31 Dec 2026. New: benchmark table from results/2026-12-13_vio_benchmark_j2/. Word for word from 654a219: ch7 (computational load),
+% appendix E (elevation map load, clock settings), appendix B (RK3588).
+\chapter{Computing Measurements}
+\label{app:computing-ch}
+
+\section{Real-Time Benchmark with the Navigation Stack}
+\label{app:benchmark}
+\chgon
+\Cref{tab:benchmark-full} gives all variants of the benchmark of \cref{sec:computing-measured}~\cite{autobike2026viobench}.
+With the clocks as found, the governor lowers the clock when the load is low (\SI{887}{MHz} on average when Basalt ran alone), which raises the CPU time for the same work; the values with fixed clocks are therefore used in \cref{ch:computing}.
+ORB-SLAM3 is listed for comparison: it needs fewer cores but does not process every image in time and crashed in three of twelve runs.
+The time per image is the time from the arrival of the rectified left image to the arrival of the pose with the same stamp.
+
+\begin{table}[htbp]
+  \centering\small\chgon
+  \caption{Real-time benchmark on Jetson~2 (\SI{50}{W} mode, at most \SI{1.5}{GHz}), recording of \SI{276}{s} at $640 \times 400$ pixels and \SI{30}{fps}, three runs per variant, median of the valid runs. Columns: crashed runs, time per image, pose rate, dropped images, CPU of the VIO node and CPU of the navigation stack.}
+  \label{tab:benchmark-full}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{lllcccccc}
+    \toprule
+    Pipeline & Clocks & Stack & Crashed & \si{ms}, median / p95 & \si{Hz} & Dropped & Cores & Stack cores \\
+    \midrule
+    Basalt & as found & off & 0 / 3 & 24.5 / 48.7 & 30.0 & \SI{0.07}{\percent} & 5.18 & -- \\
+    Basalt & as found & on & 0 / 3 & 25.2 / 54.5 & 29.9 & \SI{0.35}{\percent} & 3.95 & 1.69 \\
+    Basalt & fixed & off & 0 / 3 & 18.7 / 45.7 & 30.0 & \SI{0.08}{\percent} & 3.71 & -- \\
+    Basalt & fixed & on & 0 / 3 & 22.9 / 51.8 & 29.8 & \SI{0.57}{\percent} & 3.52 & 1.53 \\
+    ORB-SLAM3 & as found & off & 1 / 3 & 153 / 175 & 25.8 & \SI{13.9}{\percent} & 3.04 & -- \\
+    ORB-SLAM3 & as found & on & 1 / 3 & 159 / 192 & 22.8 & \SI{23.9}{\percent} & 2.97 & 1.78 \\
+    ORB-SLAM3 & fixed & off & 0 / 3 & 72.0 / 152 & 29.8 & \SI{0.81}{\percent} & 3.01 & -- \\
+    ORB-SLAM3 & fixed & on & 1 / 3 & 144 / 186 & 25.6 & \SI{14.4}{\percent} & 2.97 & 1.62 \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+\chgoff
+
+\section{Offline Load and Comparison with DLIO}
+\label{app:offline-load}
+\chg{The values of this section were measured offline, with a recording processed as fast as possible and not at its original speed; they do not describe operation (\cref{sec:computing-measured}).}
+
+% K110, K111
+Basalt needed about \SI{90}{ms} of CPU time per frame spread over several threads, \SI{22.6}{\percent} of the twelve Orin cores at \SI{30}{fps}, and \SI{92}{MB} of memory.
+Restricted to four cores it ran \numrange{2.4}{2.9} times faster than real time, and on three cores still \numrange{1.9}{2.1} times.
+ORB-SLAM3 needed \SI{33}{\percent} of the cores and \SI{1.0}{GB}; its tracking thread took \SIrange{39}{43}{ms} per frame on four cores, above the frame period of \SI{33.3}{ms}.
+
+% K131, K145
+Parameter tuning changes the computing budget only through the feature grid: a tuned configuration with the default grid ran at \numrange{2.6}{3.0} times real time on four cores like the default (\SIrange{8.5}{10}{ms} wall time per frame on Jetson~1), while the configurations with the denser grid of \cref{tab:search} needed \SIrange{19.5}{27.3}{ms}, still below the frame period of \SI{33.3}{ms} but with less than half the margin.
+
+\paragraph{Basalt against DLIO.}
+% K169, results/2026-11-26_night_j2/dlio_cpu/dlio_cpu.csv (OP-20)
+For a fair comparison of the computing load we replayed two Dübendorf segments into the team's DLIO nodes alone on Jetson~2, with the same power mode and the same definition as for Basalt (CPU time of all threads divided by wall time and twelve cores).
+DLIO needed \SIrange{13.5}{16.9}{\percent} of the Orin, \SIrange{160}{201}{ms} of CPU time per LiDAR scan at \SI{10}{Hz}, which corresponds to about two busy cores.
+Basalt's \SI{22.6}{\percent} are therefore 1.3 to 1.7 times the load of DLIO; the camera-based pipeline is not cheaper to compute than the LiDAR-based one; its saving lies in the sensor, and that neither pipeline needs a GPU is what allows a smaller computer.
+DLIO's load in the full stack, with the elevation map and Nav2 running, was not measured.
+The cost of the elevation-map update, our CPU and Vulkan ports of it and the influence of the clock settings of the Orin are reported in \cref{app:computing}.
+
+\section{Elevation Map and Clock Settings}
+\label{app:computing}
+\paragraph{Elevation map.}
+% results/2026-12-10_cupy_oak/bench_maps.json, K249, results/2026-12-10_vk_map/bench.json
+The update of the elevation map is cheap compared with the odometry, but the team's implementation needs a GPU~\cite{miki2022elevation}.
+On Jetson~2 in the \SI{50}{W} mode one update of the team's map took \SI{36}{ms} on the GPU for a LiDAR scan of 230 thousand points, \SI{22}{ms} for a full 400P depth image and \SI{58}{ms} for a full 800P depth image, plus \SIrange{7}{10}{ms} on the CPU.
+Our CPU port of the same update needs \SI{38}{ms} and \SI{137}{ms} on one core for the full 400P and 800P depth images, and \SIrange{2}{3}{ms} for the thinned clouds of our evaluation (every second pixel, \SI{5}{cm} voxels).
+Because the GPU code is written in CUDA, it cannot run on the Mali GPU of the RK3588 (\cref{app:rk3588}).
+We therefore ported the update to the WebGPU shading language, which runs on Vulkan, available on both the Orin and the Mali-G610~\cite{cnx2021rk3588}.
+With the half-precision rounding of the team's kernels emulated, it reproduces the team's map after one cloud on five test inputs (all cells equally valid, none more than \SI{1}{cm} apart), and it needs \SIrange{4.4}{9.2}{ms} per update instead of \SIrange{31}{63}{ms} for the team's implementation measured in the same session.
+The port does not yet include the visibility cleanup and the filters of the team's map, and it was not run on the RK3588 \tbd{Vulkan test on the RK3588}.
+While porting we found that the team's GPU kernels compute the cell index from coordinates in half precision~\cite{autobike2026teamcode}, whose spacing grows to \SI{0.25}{m} at \SI{300}{m} from the origin of the odometry frame, more than the \SI{0.1}{m} cells.
+With the same scans shifted by \SI{300}{m}, only 1895 of 3591 cells remained valid, so the team's map degrades on long drives regardless of the sensor \tbd{team report, OP-206}.
+
+\paragraph{Clock settings.}
+% K28, K57, K111, K131, K138, K169, K171; OP-118; Christian 24 Nov (point 7)
+The Orin's clocks depend on two settings: the power mode selects the number of active cores and their maximum frequency, and \texttt{jetson\_clocks} fixes the CPU, GPU and memory clocks at the static maximum instead of letting them follow the load~\cite{nvidia2025orinpower}.
+On the AGX Orin 64~GB the CPU reaches \SI{2.2}{GHz} in the unconstrained mode MAXN and \SI{1.5}{GHz} in the \SI{50}{W} mode~\cite{nvidia2025orinpower}.
+Fixing the clocks in MAXN shortened the tracking time of ORB-SLAM3 by \SI{31}{\percent} (from \SIrange{30.5}{31.2}{ms} to \SI{21.4}{ms} per frame with 800 features), without throttling at up to \SI{57}{\degreeCelsius}.
+It is therefore a factor of about 1.4, not the reason why ORB-SLAM3 is too slow: restricted to four cores it reached only 0.46 to 0.60 times real time (\cref{tab:complete}), and OKVIS2 0.19 to 0.24 times, where its time per frame is spent in matching against the map, marginalisation and feature detection, which its real-time budget does not limit (\cref{sec:results-complete}).
+A low-cost ARM board offers no comparable reserve, so a pipeline that needs fixed maximum clocks on the Orin has no margin there.
+Basalt's real-time factors of 2.1 to 2.4 on four cores were measured on Jetson~2, which runs in the \SI{50}{W} mode with a CPU limit of \SI{1.5}{GHz}, below the \SI{2.4}{GHz} of the Cortex-A76 cores of an RK3588~\cite{cnx2021rk3588} \tbd{confirm the power mode of the night timing runs from the logs}.
+
+\section{The Low-Cost Platform RK3588}
+\label{app:rk3588}
+\begin{table}[htbp]
+\centering\small
+\caption{Comparison of the Jetson AGX Orin and the RK3588. List prices without VAT.}
+\label{tab:rk3588}
+\begin{tabularx}{\textwidth}{@{}lLL@{}}
+\toprule
+& \textbf{NVIDIA Jetson AGX Orin 64\,GB} & \textbf{Rockchip RK3588} \\
+\midrule
+CPU & $12\times$ Cortex-A78AE, \SI{2.2}{GHz}~\cite{nvidia2022orinbrief} & $4\times$ Cortex-A76, \SI{2.4}{GHz} + $4\times$ Cortex-A55, \SI{1.8}{GHz}~\cite{cnx2021rk3588} \\
+GPU & Ampere, 2048 CUDA cores~\cite{nvidia2022orinbrief} & Mali-G610 MP4 (OpenCL, Vulkan)~\cite{cnx2021rk3588} \\
+AI accelerator & 275 TOPS (INT8)~\cite{nvidia2022orinbrief} & 6 TOPS NPU~\cite{cnx2021rk3588} \\
+Memory & \SI{64}{GB} LPDDR5~\cite{nvidia2022orinbrief} & up to \SI{32}{GB} LPDDR4X/LPDDR5~\cite{cnx2021rk3588} \\
+List price & USD 3,499 (dev kit)~\cite{nvidia2026faq} & USD 130--309 (boards)~\cite{cnx2026sbcprices} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Computational requirements.}
+DLIO processes about 230,000 points per scan with the JT128~\cite{autobike2026report}, roughly fourteen times the maximum of 16,384 points in the DLIO evaluation~\cite{chen2023dlio}. A stereo VIO pipeline runs its estimator on a few hundred image features, while the OAK-D computes stereo depth on its own processor. On Cortex-A76 cores, the candidates need 20 to \SI{129}{ms} per frame~\cite{yang2026smfvo}. Jeon et al.\ show that even on the weakest Jetson (TX2, Cortex-A57) CPU-based stereo VIO such as S-MSCKF and Kimera runs~\cite{jeon2021jetson}; a direct comparison between the RK3588 and Xavier-class Jetsons is not available.
+
+\paragraph{Cost.}
+At current list prices, an RK3588 board instead of a Jetson AGX Orin saves about USD~3,190 (91\,\%) per vehicle with the upper board price, and still USD~1,690 (85\,\%) at the former Jetson price.
