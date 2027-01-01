@@ -12,7 +12,7 @@
 \usepackage{lmodern}
 \usepackage[english]{babel}
 \usepackage{csquotes}
-\usepackage[a4paper,inner=3cm,outer=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage[a4paper,inner=3cm,outer=2.5cm,top=2.5cm,bottom=2.5cm,marginparwidth=2.0cm,marginparsep=0.25cm]{geometry}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
@@ -50,6 +50,8 @@
 \newcommand{\tbd}[1]{\colorbox{yellow!50}{\strut TBD: #1}}
 % Open task for Dani (orange), to be removed before submission
 \DeclareRobustCommand{\dani}[1]{\colorbox{orange!45}{\strut TODO Dani: #1}}
+% The same as a note in the margin, where a box in the text would break the layout
+\newcommand{\danim}[1]{\todo[color=orange!45,bordercolor=orange!45,linecolor=orange!80!black,size=\scriptsize]{TODO Dani: #1}}
 
 \setcounter{tocdepth}{1}
 % Floats are placed where they are referenced ([H]); pages are not stretched to full height.
