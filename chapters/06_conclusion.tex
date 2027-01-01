@@ -4,40 +4,40 @@
 \label{ch:conclusion}
 
 \section{Conclusion}
-\chg{This thesis asked whether the camera can replace the LiDAR of the autonomous bicycle on low-cost hardware.}
+This thesis asked whether the camera can replace the LiDAR of the autonomous bicycle on low-cost hardware.
 
 \paragraph{Q1, odometry.}
-\chg{Basalt is the best suited pipeline: of four open-source pipelines on eleven recordings of the bicycle it had the lowest local error, no failed run and the largest computing margin.}
+Basalt is the best suited pipeline: of four open-source pipelines on eleven recordings of the bicycle it had the lowest local error, no failed run and the largest computing margin.
 Three measures lowered its error over \SI{10}{m} from \SI{0.181}{m} to \SI{0.120}{m}.
-\chg{After a GNSS outage of \SI{60}{m} on open ground its median error stays within \SI{1.5}{m} along and \SI{2.15}{m} across the path; the 95th percentile of the lateral error exceeds its limit after \SI{50}{m}.}
-\chg{Within these limits the camera can take over the localization.}
+After a GNSS outage of \SI{60}{m} on open ground its median error stays within \SI{1.5}{m} along and \SI{2.15}{m} across the path; the 95th percentile of the lateral error exceeds its limit after \SI{50}{m}.
+Within these limits the camera can take over the localization.
 
 \paragraph{Q2, elevation map.}
 In the afternoon recordings the camera map met the three safety requirements with one exception each among 162 obstacles.
-\chg{In the morning recordings of the same day the stereo calibration was off by about one pixel; the map was full of phantoms and could not be judged.}
-\chg{Where the map is safe, it still forbids too much free ground for the planner.}
-\chg{The camera provides a safe elevation map only while its stereo calibration is intact, and this camera did not keep it over one day.}
+In the morning recordings of the same day the stereo calibration was off by about one pixel; the map was full of phantoms and could not be judged.
+Where the map is safe, it still forbids too much free ground for the planner.
+The camera provides a safe elevation map only while its stereo calibration is intact, and this camera did not keep it over one day.
 
 \paragraph{Q3, computing.}
-\chg{In real time the VIO needs about 3.5 of the twelve cores of the Jetson and the whole pipeline about five.}
-\chg{Scaled by the clock frequency, this corresponds to about 2.2 and 3.2 of the four large cores of a low-cost board.}
-\chg{The camera-based odometry needs more computing than the LiDAR-based one, but the VIO fits such a board, and the whole pipeline would fill most of its large cores.}
+In real time the VIO needs about 3.5 of the twelve cores of the Jetson and the whole pipeline about five.
+Scaled by the clock frequency, this corresponds to about 2.2 and 3.2 of the four large cores of a low-cost board.
+The camera-based odometry needs more computing than the LiDAR-based one, but the VIO fits such a board, and the whole pipeline would fill most of its large cores.
 
-\chg{The camera does not yet replace the LiDAR completely.}
-\chg{Two properties of the camera limit both tasks: a stereo calibration that changes, and a baseline of \SI{7.5}{cm} that leaves distant points less than two pixels of disparity.}
-\chg{Both mattered more than the choice of the pipeline or its parameters.}
+The camera does not yet replace the LiDAR completely.
+Two properties of the camera limit both tasks: a stereo calibration that changes, and a baseline of \SI{7.5}{cm} that leaves distant points less than two pixels of disparity.
+Both mattered more than the choice of the pipeline or its parameters.
 
 \section{Outlook}
 \paragraph{Calibration.}
 A check of the stereo calibration at every start is the first step for both tasks.
-\chg{For the odometry the GNSS speed already provides this check offline; estimating the correction online while driving would remove the recalibration per day.}
+For the odometry the GNSS speed already provides this check offline; estimating the correction online while driving would remove the recalibration per day.
 
 \paragraph{Camera.}
-\chg{A camera with a larger baseline raises the disparity and uses the same software.}
+A camera with a larger baseline raises the disparity and uses the same software.
 
 \paragraph{Heading.}
 The error after an outage is a heading error.
-\chg{The steering encoder, the wheel speed and the GNSS course over ground are already on the bicycle and could bound it.}
+The steering encoder, the wheel speed and the GNSS course over ground are already on the bicycle and could bound it.
 
 \paragraph{Low-cost hardware.}
-\chg{Running the pipeline on an RK3588 board turns the estimate of \cref{ch:computing} into a measurement.}
+Running the pipeline on an RK3588 board turns the estimate of \cref{ch:computing} into a measurement.

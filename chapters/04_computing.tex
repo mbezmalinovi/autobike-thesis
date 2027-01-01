@@ -4,26 +4,25 @@
 \label{ch:computing}
 \label{sec:results-load}
 
-This chapter answers Q3: how much computing capacity the camera-based pipeline needs \chg{compared with the LiDAR-based one, and whether it fits low-cost hardware.}
+This chapter answers Q3: how much computing capacity the camera-based pipeline needs compared with the LiDAR-based one, and whether it fits low-cost hardware.
 
 % The conversion in sec:computing-equivalent is an estimate by Claude without a source in the repository (K302).
 \dani{double-check this chapter, especially the conversion}
 
 \section{Requirement}
 The target is a board with a Rockchip RK3588: four Cortex-A76 cores at \SI{2.4}{GHz}, four smaller Cortex-A55 cores at \SI{1.8}{GHz} and a Mali GPU without CUDA~\cite{cnx2021rk3588}.
-\chg{The pipeline has to process 30 camera images per second on the CPU of such a board, without software that exists only for NVIDIA hardware (\cref{sec:portability}).}
+The pipeline has to process 30 camera images per second on the CPU of such a board, without software that exists only for NVIDIA hardware (\cref{sec:portability}).
 
 \tbd{Dani, OP-249: source of the budget `5.3 of 7 cores' in the final presentation}
 
 \section{Measured Load}
 \label{sec:computing-measured}
-\chgon
 We measured the load on the Jetson in real time~\cite{autobike2026viobench}: a recording of \SI{276}{s}, replayed at its original speed into the Basalt node, alone and together with the navigation stack, three runs each.
 The Jetson ran in its \SI{50}{W} mode with fixed clocks, twelve cores at \SI{1.5}{GHz}.
 The load is the CPU time of all threads divided by the elapsed time, in cores (\cref{tab:computing}).
 
 \begin{table}[H]
-  \centering\small\chgon
+  \centering\small
   \caption{Load in real time on the Jetson AGX Orin (twelve cores at \SI{1.5}{GHz}), median of three runs. Stack: DLIO, elevation map, cost maps and Nav2 without a goal, without the LiDAR, camera and GNSS drivers and the motors.}
   \label{tab:computing}
   \begin{tabular}{lcccc}
@@ -48,11 +47,9 @@ DLIO alone needs \SIrange{13.5}{16.9}{\percent} of the Jetson's CPU, about two c
 The camera-based odometry needs more computing than the LiDAR-based one, not less.
 The stack in \cref{tab:computing} still contains DLIO, so the five cores are the load with both odometries running, without the sensor drivers.
 The elevation map is not in the CPU load: the team's implementation updates it on the GPU with CUDA, \SI{22}{ms} per depth image of the camera plus \SIrange{7}{10}{ms} on the CPU~\cite{miki2022elevation}.
-\chgoff
 
 \section{Equivalent on Low-Cost Hardware}
 \label{sec:computing-equivalent}
-\chgon
 We did not run the pipeline on an RK3588 and estimate its load there from the Jetson.
 The cores of the Jetson ran at \SI{1.5}{GHz}, the Cortex-A76 cores of the RK3588 run at \SI{2.4}{GHz}.
 With the same work per clock cycle, the load scales with the clock ratio $1.5 / 2.4 = 0.625$:
@@ -71,4 +68,3 @@ One measurement from the literature supports the estimate for the VIO: on the Co
 Answer to Q3: the camera-based odometry needs more computing than the LiDAR-based one; the VIO fits a low-cost board with a margin; the whole pipeline would fill most of its four large cores.
 
 \tbd{Dani, OP-249: conversion used in the final presentation}
-\chgoff

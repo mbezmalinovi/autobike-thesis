@@ -6,50 +6,50 @@
 
 \section{Odometry}
 \label{sec:disc-odometry}
-\chg{On open ground the camera-based odometry meets its requirements in the median; DLIO bridges about twice the distance.}
-\chg{A requirement met only in the median leaves outages in which a waypoint drifts out of reach.}
-\chg{The remaining error is mostly lateral, a heading error.}
-\chg{More tuning of the VIO will help little; a heading reference outside the VIO is the next step (\cref{ch:conclusion}).}
+On open ground the camera-based odometry meets its requirements in the median; DLIO bridges about twice the distance.
+A requirement met only in the median leaves outages in which a waypoint drifts out of reach.
+The remaining error is mostly lateral, a heading error.
+More tuning of the VIO will help little; a heading reference outside the VIO is the next step (\cref{ch:conclusion}).
 
-\chg{The largest lever was the stereo calibration, not the pipeline.}
-\chg{One pixel of shift of the right principal point changes the scale of the trajectory by \SIrange{6}{8}{\percent}, and correcting it gained more than any parameter configuration (\cref{app:calib-tuning}).}
-\chg{The best shift differed between recording days: a single static calibration does not hold sub-pixel accuracy on this camera.}
-\chg{The cause is the geometry.}
-\chg{With a baseline of \SI{7.5}{cm} a point at \SI{10}{m} has a disparity of less than two pixels, so every calibration error shows up as a scale error.}
-\chg{The IMU of the camera is not the limit: with the IMU of the LiDAR instead, the error changed by \SI{1.6}{\percent}.}
+The largest lever was the stereo calibration, not the pipeline.
+One pixel of shift of the right principal point changes the scale of the trajectory by \SIrange{6}{8}{\percent}, and correcting it gained more than any parameter configuration (\cref{app:calib-tuning}).
+The best shift differed between recording days: a single static calibration does not hold sub-pixel accuracy on this camera.
+The cause is the geometry.
+With a baseline of \SI{7.5}{cm} a point at \SI{10}{m} has a disparity of less than two pixels, so every calibration error shows up as a scale error.
+The IMU of the camera is not the limit: with the IMU of the LiDAR instead, the error changed by \SI{1.6}{\percent}.
 
-\chg{The literature favored ORB-SLAM3; the recordings of the bicycle selected Basalt.}
-\chg{Public benchmarks do not contain what dominated on the bicycle: a consumer-grade IMU with dropouts, a short stereo baseline and a start from standstill.}
-\chg{We recommend running at least two candidates on recordings from the target sensor early.}
+The literature favored ORB-SLAM3; the recordings of the bicycle selected Basalt.
+Public benchmarks do not contain what dominated on the bicycle: a consumer-grade IMU with dropouts, a short stereo baseline and a start from standstill.
+We recommend running at least two candidates on recordings from the target sensor early.
 
 \paragraph{How far the results hold.}
-\chg{DLIO is not ground truth and the RTK solution was float on almost all rides: the local error is reliable, the global one is not.}
-\chg{The error after an outage was measured on open ground on one day; in the city only 39 start points have a valid reference.}
-\chg{All recordings were made in November, in dry weather, with the bicycle pushed by hand.}
-\chg{O1 and O2 were formulated for the final presentation, after first results were known.}
+DLIO is not ground truth and the RTK solution was float on almost all rides: the local error is reliable, the global one is not.
+The error after an outage was measured on open ground on one day; in the city only 39 start points have a valid reference.
+All recordings were made in November, in dry weather, with the bicycle pushed by hand.
+O1 and O2 were formulated for the final presentation, after first results were known.
 
 \section{Elevation Map}
 \label{sec:disc-map}
-\chg{With an intact stereo calibration the camera map meets the three safety requirements.}
-\chg{The depth limits it, not the pose.}
-\chg{The geometry is the same as for the odometry: at \SI{5.6}{m} one pixel of disparity is about \SI{1.5}{m} of depth.}
-\chg{A step of \SI{10}{cm} needs subpixel matching, and one pixel of calibration error fills the map with phantoms.}
-\chg{The calibration changed within one day without anybody touching the camera.}
-\chg{The map therefore needs a check of the calibration at every start.}
-\chg{Even with an intact calibration the map forbids too much free ground for the planner: a safe map is not yet a replacement.}
+With an intact stereo calibration the camera map meets the three safety requirements.
+\chg{The depth limits it; the pose of the VIO is good enough for the map (\cref{sec:results-map-pose}).}
+The geometry is the same as for the odometry: at \SI{5.6}{m} one pixel of disparity is about \SI{1.5}{m} of depth.
+A step of \SI{10}{cm} needs subpixel matching, and one pixel of calibration error fills the map with phantoms.
+The calibration changed within one day without anybody touching the camera.
+The map therefore needs a check of the calibration at every start.
+Even with an intact calibration the map forbids too much free ground for the planner: a safe map is not yet a replacement.
 
 \paragraph{How far the results hold.}
 The result holds for the afternoon of one day at one site; how often the camera is in the state of the morning is not known.
-\chg{The count per obstacle and its hand labels were defined after the recordings and after a first test that the camera map did not pass (\cref{app:first-map-test}); one of the authors set the labels.}
-\chg{Of the 188 obstacles, 140 come from one recording.}
-\chg{The LiDAR map, the reference, has errors of its own: 26 of its 188 obstacles were no obstacles in the pictures.}
+The count per obstacle and its hand labels were defined after the recordings and after a first test that the camera map did not pass (\cref{app:first-map-test}); one of the authors set the labels.
+Of the 188 obstacles, 140 come from one recording.
+The LiDAR map, the reference, has errors of its own: 26 of its 188 obstacles were no obstacles in the pictures.
 
 \section{Low-Cost Hardware}
 \label{sec:disc-computing}
 The camera does not make the computation cheaper: Basalt needs more CPU than DLIO.
-\chg{The saving is the sensor.}
-\chg{The VIO needs neither a GPU nor software bound to one vendor, which is what allows a smaller computer.}
-\chg{For the VIO, a measurement from the literature on the same cores supports the step to a low-cost board.}
-\chg{For the whole pipeline the step rests on our estimate.}
-\chg{The elevation map is the open part: today it needs CUDA, and our Vulkan port has not run on the target GPU.}
-\chg{The cost argument of \cref{ch:introduction} holds for the LiDAR and is not yet shown for the computer.}
+The saving is the sensor.
+The VIO needs neither a GPU nor software bound to one vendor, which is what allows a smaller computer.
+For the VIO, a measurement from the literature on the same cores supports the step to a low-cost board.
+For the whole pipeline the step rests on our estimate.
+The elevation map is the open part: today it needs CUDA, and our Vulkan port has not run on the target GPU.
+The cost argument of \cref{ch:introduction} holds for the LiDAR and is not yet shown for the computer.

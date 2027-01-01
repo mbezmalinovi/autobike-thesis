@@ -8,7 +8,7 @@
 The goals are counted per obstacle~\cite{autobike2026objects}.
 An obstacle is a group of touching cells that are lethal by the step criterion in the LiDAR map, without inflation, \SIrange{0.5}{6.2}{m} ahead and in the view of the camera; long obstacles such as walls are cut into pieces of about \SI{1}{m}.
 The camera map marks an obstacle if it has a lethal cell within \SI{1.0}{m} of at least half of the obstacle's cells, and the displacement is the median shift from the obstacle's cells to the nearest lethal cells of the camera map.
-\chg{The three afternoon test recordings contain 188 such obstacles.}
+The three afternoon test recordings contain 188 such obstacles.
 Automatically, the camera map marks \SIrange{95}{100}{\percent} of them per distance band, and \SIrange{87}{93}{\percent} lie within both tolerances, while a place without an obstacle, mirrored to the other side of the bicycle, passes the same test in only \SIrange{18}{38}{\percent} of the cases.
 We then looked at the pictures of the 46 cases that the automatic count did not pass and labeled 43 of them by hand~\cite{autobike2026handlabels}.
 In 26 cases the LiDAR map shows an obstacle where the picture shows none; without them 162 obstacles remain.
@@ -18,10 +18,10 @@ M2: no obstacle is displaced sideways by more than \SI{0.45}{m} in the median ov
 M3: none of the 80 obstacles within \SI{1}{m} ahead is placed more than \SI{0.17}{m} too far.
 With the calibration of the afternoon the camera map thus meets M3 and misses M1 and M2 by one obstacle each, both far ahead of the bicycle.
 
-\chg{Three details of the count matter for its reading.}
+Three details of the count matter for its reading.
 Of the 188 obstacles, 140 come from one recording whose map is tilted by about \SI{8}{\degree}~\cite{autobike2026tilt}.
 The rule for `marked' is lenient.
-\chg{Of the 162 obstacles, 142 passed automatically and most of these were not looked at, and three cases remained unclear.}
+Of the 162 obstacles, 142 passed automatically and most of these were not looked at, and three cases remained unclear.
 
 \paragraph{The morning cannot be judged.}
 On the four morning recordings of the same set the automatic count gives almost the same shares as in the afternoon, \SIrange{84}{88}{\percent} within both tolerances, but a place without an obstacle passes just as often, in \SIrange{80}{89}{\percent} of the cases~\cite{autobike2026objects}.
@@ -85,7 +85,7 @@ The decision rule required for the stereo map with the DLIO pose on Dübendorf~2
 The first attempt with the unchanged parameters of the team node failed every criterion except the coverage (\cref{tab:stereo-map}, rows \enquote{v1}).
 The ground is filled to \SIrange{81}{83}{\percent} and mostly within a few centimetres, but vertical structures such as railings, walls and parked bicycles are smeared into streaks along the viewing rays, which produce false obstacles, and the stereo ground is tilted by \SIrange{1.3}{2.5}{\degree} against the LiDAR ground even with the DLIO pose.
 For a second attempt (v2) we tested four changes: dropping pixels where the disparity varies by more than a threshold within a $5 \times 5$ neighbourhood (depth edges), a stricter uniqueness of the matching, keeping a map cell only if points from at least $m$ frames were fused into it, and a constant disparity offset as a calibration correction.
-The combination was chosen from 112 configurations on two other recordings of the same days (Dübendorf segment~1 and \texttt{velostreifen\_haldenegg\_polyterrasse}) by a \chg{fixed score} and then run once on the test recordings~\cite{autobike2026stereoprereg2}: edge threshold \SI{1}{px}, $m = 3$, unchanged uniqueness, and an offset of \SI{-0.5}{px} for the recordings of 24 November and none for those of 20 November.
+The combination was chosen from 112 configurations on two other recordings of the same days (Dübendorf segment~1 and \texttt{velostreifen\_haldenegg\_polyterrasse}) by a fixed score and then run once on the test recordings~\cite{autobike2026stereoprereg2}: edge threshold \SI{1}{px}, $m = 3$, unchanged uniqueness, and an offset of \SI{-0.5}{px} for the recordings of 24 November and none for those of 20 November.
 
 \begin{table}[htbp]
   \centering
@@ -121,7 +121,7 @@ The disparity offset is not a calibration correction: on every test recording th
 The tilt of \SIrange{1.2}{2.5}{\degree} is therefore mainly a rotation, from the camera mounting or the gravity direction of the reference (\cref{sec:results-map-pose}), rather than a depth error.
 With the Basalt pose, the camera-only map is worse by the tilt of the pose but otherwise behaves like the map with the DLIO pose.
 
-\chg{A diagnostic after the test shows where the false obstacles come from.}
+A diagnostic after the test shows where the false obstacles come from.
 They are real height errors (the stereo map lies \SIrange{0.10}{0.76}{m} above the LiDAR map in these cells, median per recording), they occur at all distances and most often within \SI{2}{m}, and \SIrange{50}{68}{\percent} of them lie within \SI{0.3}{m} of an obstacle of the LiDAR map.
 The stereo map thus finds most obstacles but draws them wider or shifted by \SIrange{10}{30}{cm}, for example through the camera mounting, the time offset between camera and LiDAR or the block size of the matching, and adds some free-standing phantoms.
 The rule counts cells exactly, so such a shift alone costs much of the precision; the inflation layer of the costmap would absorb part of it, but we keep the rule.
@@ -155,7 +155,7 @@ It is therefore not a fixed error of the calibration; it coincides with the tilt
 Shifting the rows by the measured offset lowered the false steps by \SIrange{13}{36}{\percent} where the offset was at least \SI{0.9}{px}, but the rule, which required this on nine of the 13 recordings, held on one.
 A matcher that searches only along image rows then compares slightly wrong rows.
 Second, the temporal filter blends each pixel with the previous frames without compensating the motion of the camera.
-\chg{In a test} on the 13 step recordings~\cite{autobike2026depthposprereg}, we projected the LiDAR points into the depth images and compared 51.7 million pixels.
+In a test on the 13 step recordings~\cite{autobike2026depthposprereg}, we projected the LiDAR points into the depth images and compared 51.7 million pixels.
 At 800P, pixels where the eight-coefficient mesh leaves a row offset of at least \SI{2}{px} were 1.9 to 3.1 times more often missing or wrong (error above \SI{0.1}{m} or \SI{5}{\percent}) than pixels with an offset below \SI{0.5}{px}, mostly because their depth was missing (\SI{36}{\percent} against \SI{1.6}{\percent} at \SIrange{3}{5}{m}).
 At 400P the offset of the mesh stays below \SI{2}{px}, so the test could not be decided there.
 Even where the rows align, \SIrange{23}{63}{\percent} of the pixels at \SIrange{2}{5}{m} are wrong, so the misalignment explains the missing depth towards the image border, but not the general depth error at range.
@@ -164,7 +164,7 @@ A first replay on the camera reproduced the live depth (valid share \num{0.694} 
 
 \paragraph{Stereo-aware map.}
 % K250; results/2026-12-10_map_v3/
-\chg{In a second step}~\cite{autobike2026mapv3prereg} we kept the map builder and changed only what enters it, choosing on six step recordings and testing once on the other seven.
+In a second step~\cite{autobike2026mapv3prereg} we kept the map builder and changed only what enters it, choosing on six step recordings and testing once on the other seven.
 The candidates were a mask at depth discontinuities, which gave the largest single gain (false steps from 75 to 57 per 1000 on the training recordings), a range limit of \SI{3}{m}, a temporal confirmation over five frames, and a mask of the image border where the rows are misaligned, which helped only at 800P.
 A noise model from the stereo geometry, with a standard deviation growing with the square of the distance, made the map worse on all six training recordings and was dropped.
 On the seven test recordings the combination lowered the false steps from 61 to 34 per 1000 (median) and the height error from \SI{0.017}{m} to \SI{0.009}{m}, and it was better on every recording.
@@ -185,11 +185,11 @@ The reason is the persistence: the team's map invalidates a cell only when it re
 \section{First Test: the Camera Map Against a LiDAR Map}
 \label{app:first-map-test}
 % Moved word for word from ch7 'Elevation Map from Stereo Depth' (storyline v1.2, 30 Dec 2026).
-\chg{The following paragraphs document the first tests of the camera map against the LiDAR map; the requirements M1 to M3 of \cref{sec:goals-map} later replaced their criteria.}
+The following paragraphs document the first tests of the camera map against the LiDAR map; the requirements M1 to M3 of \cref{sec:goals-map} later replaced their criteria.
 
 \paragraph{Stereo depth compared cell by cell.}
 % K203, K206, K242-K256; details in the appendix
-\chg{Four studies} compared stereo maps cell by cell with the LiDAR map: semi-global matching on the host with and without filters, the on-device depth of the camera at 400P and 800P with the dot projector off and on, a stereo-aware map, and the team's elevation mapping on the camera depth (\cref{app:elevation-attempts}).
+Four studies compared stereo maps cell by cell with the LiDAR map: semi-global matching on the host with and without filters, the on-device depth of the camera at 400P and 800P with the dot projector off and on, a stereo-aware map, and the team's elevation mapping on the camera depth (\cref{app:elevation-attempts}).
 No recording passed the rule in any of them: filters lowered the false steps by up to about half, but the precision and recall of the obstacles stayed below \num{0.8} and the false steps above the limit in every study.
 
 \paragraph{The map as the planner sees it.}
@@ -198,7 +198,7 @@ No recording passed the rule in any of them: filters lowered the false steps by 
 The rule of \cref{tab:stereo-map} counts height errors and obstacles cell by cell, which punishes an obstacle drawn \SI{10}{cm} too wide as hard as a missing one.
 The planner, however, only sees which cells are lethal.
 In the team stack a cell becomes lethal when its step, the height range within its $3 \times 3$ neighborhood, reaches \SI{0.10}{m} (or its roughness \SI{6.5}{cm} or its roll \SI{9.75}{\degree}), and cells without a height count as free, because the cost for unknown cells is computed but not applied~\cite{autobike2026teamcode}.
-\chg{In a final study}~\cite{autobike2026bestmapprereg} we ported this cost computation (identical to the team's output in all 20 test cases, ten maps at two headings each), marked every cell within the body radius of \SI{0.46}{m} of the team's controller around a lethal cell as forbidden, and compared camera and LiDAR maps on the cells that the LiDAR map knows, from \SIrange{0.5}{6.2}{m} ahead and up to \SI{4}{m} to the side.
+In a final study~\cite{autobike2026bestmapprereg} we ported this cost computation (identical to the team's output in all 20 test cases, ten maps at two headings each), marked every cell within the body radius of \SI{0.46}{m} of the team's controller around a lethal cell as forbidden, and compared camera and LiDAR maps on the cells that the LiDAR map knows, from \SIrange{0.5}{6.2}{m} ahead and up to \SI{4}{m} to the side.
 A cell forbidden by the LiDAR map but not by the camera map is \emph{missed} (a safety loss), the opposite is \emph{phantom} (an availability loss), both summed per distance band.
 As the success anchor we chose a LiDAR map from only every second scan: the camera map should miss and invent no more than such a half-rate LiDAR map differs from the other half, a ratio of at most one that is our convention, not a requirement of the team.
 In addition, every obstacle that is lethal in the LiDAR map should be lethal in the camera map by \SI{3.1}{m} ahead of the rear axle, the sum of the footprint ahead of the axle (\SI{1.40}{m}), the stopping distance at \SI{1.4}{m/s} including a reaction time of \SI{0.5}{s} as modeled in the team's controller (\SI{1.19}{m}) and one map period (\SI{0.47}{m}).
@@ -208,7 +208,7 @@ On six tuning recordings we scored the candidates of the earlier studies (depth-
 A candidate was eligible only if it lowered the phantom area without raising the missed area in any band.
 Two checks came first: an empty camera map and a map cut at \SI{3}{m} did not beat the plain map, so the metric does not reward deleting, and a variant with a persistent map failed its acceptance test against the reference implementation and was dropped.
 No candidate was eligible: every filter that removed phantom area added missed area in at least one band, for example \SI{55}{\percent} less phantom area for the tuned team mapping but \SI{2.5}{times} more missed area at \SIrange{2}{4}{m}, and the team mapping with its own parameters missed less but invented \SIrange{21}{35}{\percent} more.
-The plain map was therefore kept, frozen, and tested on the seven step recordings already used before (validation) and on seven loop, turn and \chg{test} recordings that had never been scored (confirmatory).
+The plain map was therefore kept, frozen, and tested on the seven step recordings already used before (validation) and on seven loop, turn and test recordings that had never been scored (confirmatory).
 Two of the confirmatory recordings were made standing, with the bike turned on the spot, so only five of them are rides~\cite{autobike2026defenseaudit}.
 
 \begin{table}[htbp]
@@ -237,10 +237,10 @@ The camera map fails both criteria (\cref{tab:best-map}).
 On the fresh recordings it misses \num{3.9} times and invents \num{94} times as much forbidden area as the half-rate LiDAR map, and the confidence intervals exclude one by far; on the five rides alone the factors are \num{3.5} and \num{82}~\cite{autobike2026nearfield}.
 It marks \SI{74}{\percent} of the LiDAR obstacles in time, while \SI{24}{\percent} are never marked, although an obstacle already counts as detected if any of its cells lies in the forbidden area of the camera map.
 Most of the never-marked obstacles did not come close: 145 of the 158 were never closer than \SI{6.2}{m} ahead of the LiDAR, beyond the scored region, 117 were seen by the LiDAR at a single instant only, and none lay on the track that the rear axle rode~\cite{autobike2026nearfield}.
-Of the 85 obstacles that the bike approached to within \SI{3.1}{m}, the camera map marked 69 in time, 15 late and one never~\cite{autobike2026nearfield}; \chg{the criterion, which demands every obstacle, fails either way.}
+Of the 85 obstacles that the bike approached to within \SI{3.1}{m}, the camera map marked 69 in time, 15 late and one never~\cite{autobike2026nearfield}; the criterion, which demands every obstacle, fails either way.
 At the same time it blocks about half of the area \SIrange{2}{6.2}{m} ahead (48 and \SI{54}{\percent} of the two bands, \SI{17}{m^2} per instant against \SI{2.2}{m^2} forbidden by the LiDAR), and it blocked the track that the rear axle rode next in \SI{70}{\percent} of the instants, against \SI{26}{\percent} for the LiDAR map~\cite{autobike2026nearfield}.
 A planner that replans whenever a lethal cell lies on its path within \SI{6}{m} would therefore find its path blocked most of the time.
-\chg{The misses have two different causes:} at \SIrange{0.5}{2}{m} ahead \SIrange{55}{79}{\percent} of the missed cells have no height in the camera map, while beyond \SI{4}{m} \SIrange{86}{89}{\percent} have one, but the step comes out below \SI{0.10}{m}.
+The misses have two different causes: at \SIrange{0.5}{2}{m} ahead \SIrange{55}{79}{\percent} of the missed cells have no height in the camera map, while beyond \SI{4}{m} \SIrange{86}{89}{\percent} have one, but the step comes out below \SI{0.10}{m}.
 The lower image edge reaches the ground \SI{0.73}{m} ahead of the camera, \SI{0.33}{m} ahead of the bike's front, but the band reaches \SI{4}{m} to the side, beyond the horizontal field of view of about $\pm\SI{48}{\degree}$, so at one instant only \SI{37}{\percent} of its cells known to the LiDAR lie in the image~\cite{autobike2026nearfield}.
 Of the near missed cells without a camera height, \SI{99}{\percent} lie outside the image at that instant and \SI{95}{\percent} during the whole \SI{3}{s} window, so the missing heights near the bike are a matter of view, not of missing depth~\cite{autobike2026nearfield}.
 A single spot just ahead of the bike's front, below the lower image edge and lethal in the LiDAR map in \SI{42}{\percent} of the confirmatory instants, causes \SI{41}{\percent} of the near missed area; what the LiDAR sees there is not established~\cite{autobike2026nearfield}.
@@ -255,12 +255,12 @@ Within these limits, the elevation map from the stereo camera of the bike cannot
 
 \paragraph{Morning and afternoon.}
 % K274, K284, K285, K286, K287, K293, K294, K296; all exploratory, after the test
-\chg{Further analyses of the same recordings show that the failure is not uniform.}
+Further analyses of the same recordings show that the failure is not uniform.
 Per recording, the phantom share of the area known to the LiDAR follows the time of day: with the step criterion alone and lethal cells inflated by \SI{0.30}{m}, it is \SIrange{21}{58}{\percent} (median \SI{32}{\percent}) in the eight recordings before noon, \SIrange{6}{11}{\percent} in eight of the nine afternoon recordings and \SIrange{16}{20}{\percent} in the three after dark~\cite{autobike2026perbag}.
 The ninth afternoon recording reaches \SI{23}{\percent}, but about half of its phantom area is an artifact of a pose frame tilted by \SI{8}{\degree}: with the pose leveled, its phantom area falls from \SI{9.86}{m^2} to \SI{5.00}{m^2} per instant~\cite{autobike2026tilt}.
 The infrared projector and whether the bike moves do not explain the difference, and turning raises the morning phantoms (from \SI{33.5}{\percent} at yaw rates below \SI{5}{\degree\per\second} to \SI{58.1}{\percent} at \SIrange{15}{30}{\degree\per\second}) without causing the gap to the afternoon (\SI{10.1}{\percent} and \SI{13.3}{\percent})~\cite{autobike2026perbag,autobike2026journal}.
 The morning recordings share two measured properties of the depth: the rows of the rectified images are offset by \SIrange{0.92}{0.97}{px} (\SIrange{0.11}{0.21}{px} in the afternoon), and against a reference board the disparity is too small by \SI{1.05}{px} (\SI{95}{\percent} interval 0.92 to 1.19), an offset rather than a scale error~\cite{autobike2026perbag,autobike2026disparityfix}.
-Correcting this offset in the four morning rides lowered the missed share of the forbidden area from 30, 19 and \SI{11}{\percent} to 17, 6 and \SI{4}{\percent} in the three distance bands, but raised the phantom area by \SI{5.6}{\percent}, \chg{so it does not repair the map}~\cite{autobike2026disparityfix}.
+Correcting this offset in the four morning rides lowered the missed share of the forbidden area from 30, 19 and \SI{11}{\percent} to 17, 6 and \SI{4}{\percent} in the three distance bands, but raised the phantom area by \SI{5.6}{\percent}, so it does not repair the map~\cite{autobike2026disparityfix}.
 Deleting small lethal patches does the opposite: removing connected lethal areas of fewer than 100 cells lowered the phantom area of the fresh recordings by \SI{26}{\percent}, while the missed area rose from \num{3.9} to \num{5.5} times that of the half-rate LiDAR map and the share of obstacles marked in time fell from \SI{74}{\percent} to \SI{59}{\percent}~\cite{autobike2026blobfilter}.
 Most of the phantom area is not small: \SI{81}{\percent} of its source cells lie in lethal areas larger than \SI{4}{m^2}~\cite{autobike2026blobfilter}.
 Reducing the traversability criteria to the step alone, and counting misses only where the camera looks, does not change the verdict either (missed \num{3.2} and phantom \num{92} times the half-rate LiDAR map)~\cite{autobike2026steponly}.
