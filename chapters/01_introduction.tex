@@ -1,83 +1,95 @@
+% Separate draft, 31 Dec 2026. Sources of the text: 654a219 ch1, ch2 (system), ch3 (portability).
 \chapter{Introduction}
 \label{ch:introduction}
 
 \section{Motivation}
-% Overleaf feedback Marko 25 Nov: expand the bike-sharing context, why per-unit cost matters (competitiveness, vandalism), operation in remote areas.
-The AutoBike is an autonomous bicycle developed in a focus project at ETH Zurich.
-It currently uses a Hesai JT128 LiDAR for two tasks: localization with Direct LiDAR-Inertial Odometry (DLIO)~\cite{chen2023dlio} and the elevation map in which curbs, steps and ramps are detected.
-% TODO (30 Dec): the final presentation gives 11,500 USD, this sentence CHF; decide once.
-LiDAR and onboard computer account for a large share of the additional hardware cost of about \SI{11500}{CHF} per vehicle~\cite{autobike2026presentation}.
-A stereo camera with an integrated IMU, the OAK-D Pro W PoE, is already mounted on the bicycle.
-% Marko, 30 Dec 2026: used for parking so far, without its stereo depth. To check against the team report.
-\chg{So far the team has used it only for the parking maneuver at the station.}
+The AutoBike is an autonomous bicycle developed in a focus project at ETH Zurich~\cite{autobike2026report}.
+It drives itself to the next user or back to a station and so removes the vans and the staff that the rebalancing of shared bicycles needs today.
+Rebalancing is the largest operating cost of bike-sharing systems, from \SI{30}{\percent} to over \SI{50}{\percent} of the operating costs~\cite{itdp2018bikeshare}, and autonomous bicycles that reposition themselves have been proposed as an answer~\cite{sanchez2020autonomous}; an agent-based simulation concluded that the efficiency of such a fleet could compensate for the additional cost of the bicycles~\cite{sanchez2022performance}.
 
-\paragraph{Bike sharing and the rebalancing problem.}
-Bike-sharing systems went through several generations before they became successful, and each generation mainly added technology against theft and vandalism~\cite{fishman2016bikeshare}.
-Today their largest operating cost is rebalancing, i.e.\ moving bicycles from where trips end to where they start: it accounts for anywhere from \SI{30}{\percent} to over \SI{50}{\percent} of the operating costs~\cite{itdp2018bikeshare}.
-Autonomous bicycles that reposition themselves have been proposed as a new approach to this problem~\cite{sanchez2020autonomous}.
-An agent-based simulation of such a fleet concluded that the efficiency of an autonomous bicycle-sharing system could compensate for the additional cost of the autonomous bicycles~\cite{sanchez2022performance}.
-The AutoBike follows this idea: a bicycle that drives itself to the next user or back to a station removes the vans and the staff that rebalancing needs today.
-This matters most where manual rebalancing pays off least, in areas with few trips per bicycle away from dense city centers.
-\chg{By the same reasoning, autonomy could let operators offer shared bicycles there without a large supervising operation and so bring mobility to less densely populated areas; this is our own inference, not a published result.}
-
-
-\paragraph{Why the cost per vehicle matters.}
 Whether autonomy pays off is decided by the cost it adds to every single bicycle, because the fleet multiplies it.
-A shared bicycle is also parked unattended in public space: in Paris, 9,000 bicycles of the Vélib' system were damaged or stolen in one year, at about EUR~650 for a new bicycle and EUR~450 on average for a repair~\cite{citylab2013velib}.
-Exposed sensors raise the loss per incident accordingly; the LiDAR alone, at a list price of USD~1,260~\cite{aifitlab2026jt128}, costs more than such a complete shared bicycle.
-A vehicle that has to be competitive with conventional shared bicycles therefore needs sensors and a computer that are cheap, robust and not attractive to steal.
+A shared bicycle is also parked unattended in public space: in Paris, 9,000 bicycles of the Vélib' system were damaged or stolen in one year, at about EUR~650 for a new bicycle~\cite{citylab2013velib}.
+The LiDAR of the AutoBike alone costs more than such a complete shared bicycle (\cref{tab:components}).
+A vehicle that has to compete with conventional shared bicycles therefore needs sensors and a computer that are cheap, robust and not attractive to steal.
 
-\paragraph{Why vision.}
-The stereo camera is already on the bicycle, needs no moving parts and costs about half as much as the LiDAR, at a list price of USD~679~\cite{luxonis2026oakdproshop}.
+\section{The AutoBike System}
+\label{sec:autobike}
+\label{sec:hardware}
+The AutoBike drives autonomously at walking speed, \SI{5}{km/h} (\SI{1.39}{m/s})~\cite{autobike2026report}.
+\Cref{fig:bike} shows the bicycle and \cref{tab:components} the components that matter for this thesis with their list prices.
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{\parbox[c][4.5cm][c]{0.9\linewidth}{\centering\colorbox{yellow!50}{\parbox{0.8\linewidth}{\centering TBD Marko: picture of the bicycle with LiDAR, camera, GNSS antenna and onboard computer labeled (render from the pitch deck)}}}}
+  \caption{The AutoBike with its sensors and its onboard computer.}
+  \label{fig:bike}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Sensors and computer of the AutoBike with list prices~\cite{aifitlab2026jt128,nvidia2026faq,luxonis2026oakdproshop,cnx2026sbcprices}. The low-cost board is not on the bicycle; it is the target of the third research question.}
+\label{tab:components}
+\begin{tabularx}{\textwidth}{@{}P{3.6cm}LP{2.2cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Task today} & \textbf{List price} \\
+\midrule
+Hesai JT128 LiDAR with IMU & Localization (DLIO) and elevation map & USD 1,260 \\
+\addlinespace
+NVIDIA Jetson AGX Orin 64\,GB & Onboard computer: twelve Cortex-A78AE cores and a GPU~\cite{nvidia2022orinbrief} & USD 3,499 \\
+\addlinespace
+OAK-D Pro W PoE & Stereo camera with IMU; so far used only for the parking maneuver & USD 679 \\
+\addlinespace
+u-blox ZED-F9R & GNSS receiver with RTK corrections & -- \\
+\midrule
+RK3588 board (not installed) & Low-cost ARM computer: four Cortex-A76 and four Cortex-A55 cores~\cite{cnx2021rk3588} & USD 130--309 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{How the bicycle drives today.}
+The software runs on ROS~2 Humble on the Jetson.
+The LiDAR has two tasks.
+First, DLIO~\cite{chen2023dlio} estimates the pose of the bicycle from the LiDAR scans and the LiDAR's IMU.
+Second, the LiDAR points are fused into an elevation map, a grid that stores the height of the ground around the bicycle, in which curbs, steps and ramps are detected.
+Nav2 plans a path on this map and follows it with the pose from DLIO; the GNSS receiver aligns the route with the odometry but does not correct the pose itself~\cite{autobike2026report,autobike2026teamcode}.
+
+\paragraph{The camera.}
+The OAK-D Pro W PoE is already mounted at the front of the bicycle.
+It has two global-shutter sensors with a baseline of \SI{7.5}{cm}, an on-device processor that computes the stereo depth and an integrated IMU~\cite{luxonis2026oakdprow}.
+It has no moving parts and costs about half as much as the LiDAR.
+
+\paragraph{What a replacement would save.}
 % 1,260 + 3,499 + 679 = 5,438; 679 + 309 = 988; 1 - 988/5,438 = 0.818
-\chg{At list prices, LiDAR, onboard computer and camera together cost USD~5,438; the camera with an RK3588 board at USD~309 costs USD~988, which is \SI{82}{\percent} less~\cite{aifitlab2026jt128,nvidia2026faq,luxonis2026oakdproshop,cnx2026sbcprices}.}
-If it can take over both tasks of the LiDAR, the LiDAR can be removed, and the computing load of the remaining pipeline decides whether the expensive onboard computer can be replaced by a low-cost ARM board as well (\cref{sec:portability}, \cref{app:rk3588}).
+At list prices, LiDAR, onboard computer and camera together cost USD~5,438; the camera with an RK3588 board at USD~309 costs USD~988, which is \SI{82}{\percent} less.
+The saving has two parts.
+Removing the LiDAR saves the sensor.
+Replacing the Jetson saves about two and a half times as much, but only if the remaining software fits a low-cost board; in July 2026 NVIDIA raised the list price of the Jetson from USD~1,999 to USD~3,499 and gives no availability guarantee for it~\cite{nvidia2026faq,cnx2026jetsonprices}.
 
-\section{Problem Statement and Research Question}
-% Storyline v1.2 (Marko, 30 Dec 2026): two equal parts, odometry and elevation map; low-cost hardware as a constraint and an outlook.
-\chgon
-To remove the LiDAR, the stereo camera has to take over its two tasks:
-\begin{itemize}
-  \item the \textbf{localization}, through stereo visual-inertial odometry (VIO) instead of DLIO;
-  \item the \textbf{elevation map}, through stereo depth instead of the LiDAR points.
-\end{itemize}
-For each task, this thesis derives goals from the use case, builds the camera-based replacement and tests it against these goals on own recordings, with the LiDAR as the reference.
+\section{Problem Statement and Research Questions}
+\label{sec:portability}
+To remove the LiDAR, the stereo camera has to take over its two tasks: the localization, through stereo visual-inertial odometry (VIO) instead of DLIO, and the elevation map, through stereo depth instead of the LiDAR points.
+To replace the onboard computer as well, the camera-based pipeline has to fit a low-cost board.
+The solution must therefore not depend on software that exists only for NVIDIA hardware, such as CUDA or a license bound to the platform.
 
 \begin{quote}
-\textbf{Research question.} \emph{Can the existing stereo camera replace the LiDAR of the autonomous bicycle in its two tasks?}
-\begin{enumerate}
-  \item \emph{Can stereo VIO replace DLIO for the localization, and which pipeline is best suited?}
-  \item \emph{Can the stereo depth of the camera replace the LiDAR points for the elevation map?}
-\end{enumerate}
+\textbf{Research question.} \emph{Can the existing stereo camera replace the LiDAR of the autonomous bicycle, and what does this require of the computer?}
+\begin{description}[leftmargin=1.2cm,labelwidth=0.9cm,labelsep=0.3cm]
+  \item[Q1] \emph{Odometry: can stereo VIO replace DLIO for the localization, and which pipeline is best suited?}
+  \item[Q2] \emph{Elevation map: can the stereo depth of the camera replace the LiDAR points for the elevation map?}
+  \item[Q3] \chg{\emph{Computing: how much computing capacity does the camera-based pipeline need, and what does this mean for a low-cost board?}}
+\end{description}
 \end{quote}
 
-\paragraph{Low-cost hardware.}
-Low-cost hardware is a constraint, not a question of its own.
-The solution must not depend on software that runs only on NVIDIA hardware, and the whole stack has to fit the computing budget of a low-cost ARM board (\cref{sec:portability}).
-The move to such a board was not carried out and remains an outlook.
-\chgoff
-
-\paragraph{Sub-questions.}
-\begin{enumerate}
-  \item \chg{Which constraints apply, and which goals follow from the use case for the pose and for the elevation map?} (\cref{ch:requirements})
-  \item Which pipeline best meets the requirements of the localization? (\cref{ch:selection})
-  \item Does the OAK-D Pro W PoE meet the sensor requirements of the selected pipeline, and where are its limits? (\cref{ch:camera,ch:implementation})
-  \item Does the odometry reach its goals, and what limits it? (\cref{ch:evaluation,ch:discussion})
-  \item Does the elevation map from stereo depth reach its goals, and what limits it? (\cref{ch:evaluation,ch:discussion})
-\end{enumerate}
+For Q1 and Q2, this thesis derives goals from the use case, builds the camera-based replacement and tests it against these goals on own recordings, with the LiDAR as the reference.
+All development and all measurements took place on the Jetson of the bicycle, so that the LiDAR and DLIO were available as the reference on the same rides; the move to a low-cost board was not carried out.
+\chg{Q3 is therefore answered with the load measured on the Jetson and a conversion to the low-cost board.}
 
 \section{Outline}
-% Layout changed to a list (Marko, 30 Dec 2026); the wording of the entries is unchanged.
-\chgon
-\begin{description}
-  \item[Chapter~\ref{ch:background}] introduces the AutoBike, the principles of visual-inertial and LiDAR-inertial odometry and the metrics used.
-  \item[Chapter~\ref{ch:requirements}] derives the goals for the two tasks of the LiDAR and the system-level requirements from the application.
-  \item[Chapter~\ref{ch:selection}] selects the candidate pipelines from the literature, benchmarks them on EuRoC and re-evaluates them on our own recordings.
-  \item[Chapter~\ref{ch:camera}] checks the OAK-D Pro W PoE against the sensor-level requirements.
-  \item[Chapter~\ref{ch:implementation}] describes the hardware, the integration, the calibration and the tuning on the bicycle.
-  \item[Chapter~\ref{ch:evaluation}] reports the comparison of four pipelines, the odometry against its goals, the live tests in the full stack and the elevation map from stereo depth against its goals.
-  \item[Chapter~\ref{ch:discussion}] discusses whether the camera can replace the LiDAR and what limits the accuracy.
+\begin{description}[leftmargin=2.7cm,labelwidth=2.4cm,labelsep=0.3cm]
+  \item[Chapter~\ref{ch:odometry}] answers Q1: requirements, the choice of VIO and of the pipeline, the evaluation method and the results.
+  \item[Chapter~\ref{ch:elevation}] answers Q2 in the same four steps.
+  \item[Chapter~\ref{ch:computing}] answers Q3.
+  \item[Chapter~\ref{ch:discussion}] discusses what the results mean and how far they hold.
   \item[Chapter~\ref{ch:conclusion}] answers the research question and gives an outlook.
-  \item[Appendices] document the details that the chapters summarize: the benchmark and the problems of the first choice, the calibration checks and parameter searches, the earlier comparisons, the results against the first version of the accuracy targets, the first tests of the elevation map and the GNSS analysis.
+  \item[Appendices] document the tuning of the odometry, the calibration of the camera, further results of the elevation map and the computing measurements.
 \end{description}
-\chgoff

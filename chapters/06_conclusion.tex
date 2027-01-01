@@ -1,0 +1,42 @@
+% Separate draft, 31 Dec 2026. Sources of the text: 654a219 ch9, shortened; Q3 added.
+\chapter{Conclusion and Outlook}
+\label{ch:conclusion}
+
+\section{Conclusion}
+This thesis asked whether the existing stereo camera of the autonomous bicycle can replace its LiDAR, and what this requires of the computer.
+
+\paragraph{Q1, odometry.}
+Basalt is the best suited pipeline: in a comparison of four open-source pipelines on eleven own recordings it had the lowest local error, no failed run and the largest computing margin.
+Three measures lowered its error over \SI{10}{m} from \SI{0.181}{m} to \SI{0.120}{m}.
+After a GNSS outage of \SI{60}{m} on open ground, its median error stays within \SI{1.5}{m} along and \SI{2.15}{m} across the path, while the 95th percentile of the lateral error exceeds its limit after \SI{50}{m}.
+The camera can take over the localization within these limits.
+
+\paragraph{Q2, elevation map.}
+In the afternoon recordings the camera map met the three safety requirements with one exception each among 162 obstacles.
+In the morning recordings of the same day, with the stereo calibration off by about one pixel, the map was full of phantoms and could not be judged.
+Even where it is safe, it forbids too much free ground to be usable for the planner.
+The camera can provide a safe elevation map only while its stereo calibration is intact, which this camera did not keep over a single day.
+
+\paragraph{Q3, computing.}
+\chg{In real time the VIO needs about 3.5 of the twelve cores of the Jetson and the whole pipeline about five.}
+\chg{Scaled by the clock frequency, this corresponds to about 2.2 and 3.2 of the four large cores of a low-cost board.}
+The VIO fits such a board; for the whole pipeline this is an estimate that has not been measured on the board.
+
+The camera therefore does not yet replace the LiDAR completely.
+The same two properties of the camera limit both tasks: a stereo calibration that changes, and a baseline of \SI{7.5}{cm} that leaves distant points less than two pixels of disparity.
+Both had a larger effect than the choice of the pipeline or its parameters.
+
+\section{Outlook}
+\paragraph{Calibration.}
+A check of the stereo calibration at every start is the first step for both tasks.
+The GNSS speed already provides such a check for the odometry offline; estimating the correction online while driving would remove the need for a recalibration per day.
+
+\paragraph{Camera.}
+A camera with a larger baseline raises the disparity directly and uses the same software.
+
+\paragraph{Heading.}
+The error after an outage is a heading error.
+The steering encoder, the wheel speed and the GNSS course over ground are already on the bicycle and could bound it without a new sensor.
+
+\paragraph{Low-cost hardware.}
+Running the pipeline on an RK3588 board would turn the estimate of \cref{ch:computing} into a measured result.
