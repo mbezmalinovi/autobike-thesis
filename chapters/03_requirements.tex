@@ -7,6 +7,8 @@ Requirements and solution architecture influence each other (twin peaks model~\c
 A first version of the accuracy targets was written before the literature review and used to select the pipeline; it was replaced later and is documented in \cref{sec:first-version}.
 Sensor-level requirements depend on the selected pipeline and are derived afterwards (\cref{ch:camera}).
 
+
+%TODO Dani: Not understandable. Explain simply 
 \section{Constraints and Decision Variables}
 \begin{table}[htbp]
 \centering\small
@@ -43,6 +45,7 @@ The solution must not depend on software that exists only for NVIDIA hardware, s
 And the whole stack has to fit the computing budget of such a board, so the pipeline should use as little of it as possible.
 \chgoff
 
+%TODO Dani: Add illustrations. To do for Dani. Use the illustrations from PowerPoint 
 \section{Goals for the Two Tasks of the LiDAR}
 \label{sec:goals}
 The LiDAR has two tasks in the existing stack~\cite{autobike2026report}: it provides the pose through DLIO, and its points build the elevation map.

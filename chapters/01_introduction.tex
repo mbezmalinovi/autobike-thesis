@@ -3,6 +3,7 @@
 
 \section{Motivation}
 % Overleaf feedback Marko 25 Nov: expand the bike-sharing context, why per-unit cost matters (competitiveness, vandalism), operation in remote areas.
+% TODO Dani: A bit of a weird structure of the motivation. It starts already with the details before explaining the preliminary problem that motivated the team to work on this bachelor thesis (bike sharing, cost of the bike). It can be cut down significantly. Bike sharing and the rebalancing problem: "Bike-sharing is an important industry. Major problem is rebalancing. Back with a number. Then the problem of the cost and idea behind the camera replacing the LiDAR. Also the part with the computer. This could be cut down significantly to two paragraphs.
 The AutoBike is an autonomous bicycle developed in a focus project at ETH Zurich.
 It currently uses a Hesai JT128 LiDAR for two tasks: localization with Direct LiDAR-Inertial Odometry (DLIO)~\cite{chen2023dlio} and the elevation map in which curbs, steps and ramps are detected.
 % TODO (30 Dec): the final presentation gives 11,500 USD, this sentence CHF; decide once.
@@ -33,6 +34,7 @@ The stereo camera is already on the bicycle, needs no moving parts and costs abo
 \chg{At list prices, LiDAR, onboard computer and camera together cost USD~5,438; the camera with an RK3588 board at USD~309 costs USD~988, which is \SI{82}{\percent} less~\cite{aifitlab2026jt128,nvidia2026faq,luxonis2026oakdproshop,cnx2026sbcprices}.}
 If it can take over both tasks of the LiDAR, the LiDAR can be removed, and the computing load of the remaining pipeline decides whether the expensive onboard computer can be replaced by a low-cost ARM board as well (\cref{sec:portability}, \cref{app:rk3588}).
 
+
 \section{Problem Statement and Research Question}
 % Storyline v1.2 (Marko, 30 Dec 2026): two equal parts, odometry and elevation map; low-cost hardware as a constraint and an outlook.
 \chgon
@@ -42,9 +44,11 @@ To remove the LiDAR, the stereo camera has to take over its two tasks:
   \item the \textbf{elevation map}, through stereo depth instead of the LiDAR points.
 \end{itemize}
 For each task, this thesis derives goals from the use case, builds the camera-based replacement and tests it against these goals on own recordings, with the LiDAR as the reference.
+%TODO Dani: very nice. Simple and understandable.
 
 \begin{quote}
 \textbf{Research question.} \emph{Can the existing stereo camera replace the LiDAR of the autonomous bicycle in its two tasks?}
+%TODO Dani: Maybe add here after the research question statement: something like: Specifically:
 \begin{enumerate}
   \item \emph{Can stereo VIO replace DLIO for the localization, and which pipeline is best suited?}
   \item \emph{Can the stereo depth of the camera replace the LiDAR points for the elevation map?}
@@ -57,6 +61,7 @@ The solution must not depend on software that runs only on NVIDIA hardware, and 
 The move to such a board was not carried out and remains an outlook.
 \chgoff
 
+%TODO Dani: Necessary? I find them a bit confusing. Disturbs the storyline a bit. 
 \paragraph{Sub-questions.}
 \begin{enumerate}
   \item \chg{Which constraints apply, and which goals follow from the use case for the pose and for the elevation map?} (\cref{ch:requirements})

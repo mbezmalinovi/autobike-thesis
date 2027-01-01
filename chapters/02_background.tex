@@ -21,10 +21,11 @@ The hardware used in this thesis and the recording setup are described in \cref{
 \section{Visual-Inertial Odometry}
 \label{sec:vio-principle}
 \paragraph{Principle.}
+%TODO Dani: One can explain it more simply.
 A visual-inertial odometry estimates the pose of a camera rigidly attached to an IMU from two complementary measurements.
 The camera observes landmarks in the scene as image features; their motion between images constrains the change of pose, but only up to the depth of the landmarks.
 The IMU measures angular rate and specific force at a high rate; integrated between two images it predicts the motion, but its biases and noise make the integrated position drift quickly.
-The estimator combines both: the state contains pose, velocity and the IMU biases, the IMU measurements between two images are summarized in one preintegrated factor~\cite{forster2017preintegration}, and the visual and inertial residuals are minimized together.
+The estimator combines both : the state contains pose, velocity and the IMU biases, the IMU measurements between two images are summarized in one preintegrated factor~\cite{forster2017preintegration}, and the visual and inertial residuals are minimized together.
 
 \paragraph{Monocular and stereo.}
 With one camera the metric scale is observable only through the IMU, which requires sufficient acceleration; a stereo camera measures the depth of a landmark directly from the disparity between the two images and the known baseline~\cite{qin2018vinsmono}.

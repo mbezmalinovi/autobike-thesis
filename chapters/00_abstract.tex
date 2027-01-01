@@ -3,6 +3,7 @@
 \addcontentsline{toc}{chapter}{Abstract}
 The autonomous shared bicycle AutoBike localizes itself and maps the ground with a LiDAR whose cost, together with the onboard computer it requires, dominates the price of the sensor setup.
 \chg{This thesis investigates whether the stereo camera already mounted on the bicycle can replace the LiDAR in its two tasks: the localization, with stereo visual-inertial odometry (VIO), and the elevation map, with stereo depth.}
+% TODO Dani: AutoBike is not briefly introduced. I would suggest more of the following structure: One to two sentence what AutoBike is and what problem it is solving. Then continue with the problem that the bike is still too expensive. Then add our suggestion to reduce the price. Then continue briefly with what we did and what the results were.
 
 \chg{For both tasks, the goals are derived from the use case, so that the bicycle operates safely:} the odometry has to bridge a GNSS outage of \SI{60}{m} with less than \SI{1.5}{m} longitudinal and \SI{2.15}{m} lateral error so that the waypoints stay reachable, and the map must neither miss nor misplace obstacles of \SI{10}{cm} so that the bicycle does not collide.
 
