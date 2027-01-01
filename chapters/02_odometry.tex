@@ -62,7 +62,8 @@ All recordings were made with the rollout bicycle pushed by hand, motors off, wi
 % Route type of the Dübendorf rides: panel title of figures/outage_dlio_vs_basalt.png ('airfield, village, fields').
 \chg{The four rides at Dübendorf, by day across the airfield, a village and fields and with GNSS over the whole ride, are the most likely operating case and count twice.}
 \chg{The five rides through the ETH city center, at midday on a busy day and with up to \SI{43}{\percent} of a ride without an RTK solution, count once.}
-\chg{The two night rides, one of them through a hangar without GNSS, count half.}
+% K103, K135: the hangar has the fewest image features and the lowest contrast of all recordings.
+\chg{The two night rides, one of them through a hangar with little texture and without GNSS, count half.}
 
 \begin{table}[H]
   \centering\small
@@ -104,36 +105,43 @@ In the city center it saw 13 to 20 satellites, and the longest gap without an RT
 
 \paragraph{Reference.}
 \label{sec:dlio}
-DLIO registers each LiDAR scan directly against a local map of keyframes and corrects the motion distortion of the scan with the IMU~\cite{chen2023dlio}.
-It is an odometry, not a SLAM system: its map is local and it closes no loops, so it drifts with the distance travelled.
-On the bicycle it receives no GNSS input.
-\chg{It is what the camera has to replace, and it is the reference for every recording, because it is available over the whole length of every ride, while GNSS has gaps (\cref{tab:gnss}).}
+% Marko, 1 Jan: simpler, as on the slide 'Metrics & Results'.
+\chg{The reference is DLIO, the LiDAR odometry that the camera has to replace~\cite{chen2023dlio}.}
+\chg{We compare against DLIO and not against GNSS, because DLIO is available over the whole length of every ride, while GNSS has gaps (\cref{tab:gnss}).}
+\chg{DLIO is itself an odometry: it keeps only a local map, closes no loops and receives no GNSS on the bicycle, so it also drifts with the distance.}
 On the recording that ends at its starting point, DLIO closed the loop with a distance of \SI{0.18}{m} after \SI{304}{m}.
 \chg{GNSS is the second reference, on the four Dübendorf rides only.}
 
 \paragraph{Metrics.}
 We use two standard metrics for a trajectory~\cite{zhang2018tutorial}.
-The relative pose error (RPE) says how accurate the estimate is locally\chg{: estimate and reference are aligned at the start of a segment, and the error is the horizontal distance between them after \SI{10}{m} of travel (\cref{fig:rpe}).}
+The relative pose error (RPE) says how accurate the estimate is locally \chg{(\cref{fig:rpe}): the VIO is aligned to DLIO over the first \SI{3}{m} of a segment, and the RPE is the distance between the two after \SI{10}{m}.}
+\chg{Its part along the path shows a scale error, its part across the path a heading error.}
 \chg{The value of a recording is the median over its segments.}
-\chg{Unless stated otherwise, the RPE is computed against DLIO.}
 It is the main metric to compare pipelines and configurations.
-\chg{The RPE of DLIO itself, against GNSS on the four Dübendorf rides, is \SI{0.08}{m}, while the two trajectories deviate globally by \SIrange{0.57}{4.24}{m}.}
-\chg{DLIO is therefore accurate enough as a reference for the local error, but not for the global one: as an odometry that keeps only a local map, it drifts with the distance.}
+\chg{DLIO itself has an RPE of \SI{0.08}{m} against GNSS on the four Dübendorf rides, so it is accurate enough as the reference for this metric.}
+\chg{Over a whole ride the two deviate by \SIrange{0.57}{4.24}{m}, because DLIO drifts; it is no reference for the global error.}
 The absolute trajectory error (ATE) says how well the whole ride holds together: the estimated trajectory is fitted to the reference as a whole, and the ATE is the root mean square of the distances that remain.
 
+% Redrawn after the slide 'Metrics & Results' of the final presentation (Marko, 1 Jan).
 \begin{figure}[H]
   \centering
-  \begin{tikzpicture}[>=stealth]
-    \draw[thick] (0,0) .. controls (2.2,0.55) and (4.2,0.15) .. (6.5,0.9) node[right,font=\small] {reference (DLIO)};
-    \draw[thick,dashed] (0,0) .. controls (2.2,0.8) and (4.2,0.9) .. (6.3,2.0) node[right,font=\small] {estimate (VIO)};
-    \fill (0,0) circle[radius=0.06];
-    \node[left,font=\small,align=right] at (-0.1,0) {start of\\the segment};
-    \fill (6.5,0.9) circle[radius=0.06];
-    \fill (6.3,2.0) circle[radius=0.06];
-    \draw[<->,thick] (6.475,1.03) -- (6.325,1.87) node[midway,right,font=\small] {RPE};
-    \draw[|<->|] (0,-0.6) -- (6.5,-0.6) node[midway,below,font=\small] {\SI{10}{m} travelled};
+  \begin{tikzpicture}[>=stealth,font=\small]
+    \fill[black!12] (0,-0.9) rectangle (2.4,1.9);
+    \node[black!60] at (1.2,-1.2) {\SI{3}{m} aligned};
+    \draw[line width=1.6pt] (0,0) -- (8.0,0);
+    \fill (8.0,0) circle[radius=0.09];
+    \node[anchor=north west] at (2.6,-0.12) {DLIO, \SI{10}{m}};
+    \draw[abmagenta,line width=1.6pt] (0,0) -- (2.4,0) .. controls (5.0,0.02) and (7.2,0.55) .. (9.1,1.35);
+    \fill[abmagenta] (9.1,1.35) circle[radius=0.09];
+    \node[abmagenta,font=\small\bfseries] at (5.2,0.75) {VIO};
+    \draw[->,abmagenta!75!black,line width=1.1pt] (8.06,0.07) -- (9.04,1.26);
+    \node[abmagenta!75!black,font=\small\bfseries,anchor=south east,align=right] at (8.9,1.45) {RPE = length\\of this arrow};
+    \draw[->,dashed,black!55] (8.1,0) -- (9.1,0);
+    \draw[->,dashed,black!55] (9.1,0) -- (9.1,1.22);
+    \node[black!60,anchor=north] at (8.6,-0.12) {along = scale};
+    \node[black!60,anchor=west,align=left] at (9.25,0.62) {across\\= heading};
   \end{tikzpicture}
-  \caption{\chg{Relative pose error (RPE) over \SI{10}{m}: estimate and reference start a segment at the same pose; the RPE is the distance between them after \SI{10}{m}.}}
+  \caption{\chg{Relative pose error (RPE) over \SI{10}{m}: the VIO is aligned to DLIO over \SI{3}{m}; the RPE is the distance between the two \SI{10}{m} later.}}
   \label{fig:rpe}
 \end{figure}
 
@@ -166,8 +174,9 @@ The global position and the heading are not observable from camera and IMU alone
 Three comparison studies cover the requirements of the bicycle: embedded ARM computers~\cite{jeon2021jetson}, a ground vehicle outdoors~\cite{cremona2022farming} and the run time on Cortex-A76 cores~\cite{yang2026smfvo}.
 They evaluate eight open-source stereo VIO pipelines.
 % Source: 654a219 ch4 (knock-out criteria KO3 ROS 2, KO5 maintenance; decision rule), docs/decisions/2026-11-17_vio_pipeline.md.
-% TODO Marko/Dani: S-MSCKF was dropped for 'no ROS 2' (KO3), but Basalt and ORB-SLAM3 also needed a ROS 2 node of our own. Decide how to state the criterion.
-\chg{Four of them were not pursued: SchurVINS is no longer maintained, S-MSCKF has no ROS~2 support, Kimera-VIO could not initialize in motion on the ground vehicle~\cite{cremona2022farming}, and VINS-Fusion was the least accurate on ARM and the best in none of the studies~\cite{cremona2022farming,yang2026smfvo}.}
+% KO3 'ROS 2' stated precisely (Marko, 1 Jan): S-MSCKF exists only as a ROS 1 (catkin) package and would have to be ported;
+% Basalt and ORB-SLAM3 are libraries without a ROS dependency and only need a node around them.
+\chg{Four of them were not pursued: SchurVINS is no longer maintained, S-MSCKF is published only as a ROS~1 package~\cite{smsckfrepo}, Kimera-VIO could not initialize in motion on the ground vehicle~\cite{cremona2022farming}, and VINS-Fusion was the least accurate on ARM and the best in none of the studies~\cite{cremona2022farming,yang2026smfvo}.}
 \chg{ORB-SLAM3, Basalt, OKVIS2~\cite{leutenegger2022okvis2} and OpenVINS~\cite{geneva2020openvins} remained.}
 The literature favored ORB-SLAM3~\cite{campos2021orbslam3}, the most accurate pipeline on the ground vehicle, with Basalt~\cite{usenko2020basalt} as the fastest on ARM (\SI{20}{ms} per frame on the Cortex-A76 cores of a Raspberry Pi~5~\cite{yang2026smfvo}).
 On recordings of the bicycle, ORB-SLAM3 showed problems that neither the studies nor the EuRoC benchmark~\cite{burri2016euroc} had shown: it needed more than the frame period per frame, became usable only \SIrange{22}{32}{s} after the first image and crashed on gaps in the IMU stream.
@@ -209,7 +218,7 @@ It is the only one that tracks every recording from the start and runs faster th
 \subsection{What We Changed in Basalt}
 \label{sec:tuning}
 Basalt tracks sparse image patches with an optical-flow front end and optimizes a sliding window of keyframes~\cite{usenko2020basalt}.
-\chg{Our ROS~2 node connects it to the stack of the bicycle.}
+\chg{It is a library without a ROS dependency; our ROS~2 node connects it to the stack of the bicycle.}
 The node pairs the left and right images by \chg{the time stamp of the image header, which the camera driver derives from the clock of the camera (\cref{sec:basalt-node})}, publishes the pose in the same convention as DLIO, checks every state for plausibility and restarts the pipeline without a jump of the pose if a check fails.
 
 \Cref{tab:tuning-overview} summarizes everything we tried to lower the error; \cref{app:calib-tuning} gives the details.
