@@ -1,8 +1,10 @@
 % Separate draft, 31 Dec 2026. Sources of the text: 654a219 ch3 (goals M1-M3), ch6 (map from stereo depth), ch7 (results), ch8 (limits).
-% 1 Jan 2027, evening (Marko): the red marks up to here were turned black. New in red: M2 and M3 with their purpose,
-% the paragraph below Table 3.1, 3.2 in flowing text, 'Removing phantoms' moved to the results, 3.3 and 3.4 rewritten
-% around pictures of the final presentation and two tables, paragraph on the pose removed (it stays in appendix C.2).
-% Content and numbers unchanged; new numbers only from the pixel figure (journal 15 Dec, fig_15dec_pixel_height.py).
+% 1 Jan 2027, 10:00 CET (Marko, comments on pp. 10-17): the red marks of the round before were turned black. New in red:
+% source of the 0.83 m, 3.2 second paragraph, region 'up to 6 m', disparity figure of the final presentation (Fig. 3.3),
+% short paragraph on the morning, explanation why a repair afterwards is not enough, Table 3.4 from one source with the
+% strip chart (Fig. 3.5), plain wording of the blocked path. Removed: ', built with the same chain', 'We judge the
+% requirements on the afternoon recordings', the 23 % sentence in the caption of Table 3.2, the empty-place test of the morning
+% (it stays in appendix C.1).
 \chapter{Elevation Map}
 \label{ch:elevation}
 
@@ -19,16 +21,16 @@ M1: no obstacle is missed.
 Every step that is lethal in the LiDAR map is lethal in the camera map, up to \SI{6}{m} ahead.
 
 % Marko, 30 Dec: 'sources are in the team stack'. Not verified from the web chat. K287: 0.30 m = Nav2 inscribed radius of the footprint.
-\chg{M2: the bicycle does not touch an obstacle that it passes.}
-\chg{The planner keeps \SI{0.30}{m} around lethal cells and plans with a footprint that is \SI{0.15}{m} wider than the bicycle, so an obstacle that the camera map draws up to \SI{0.45}{m} to the side of its place in the LiDAR map is still passed without contact.}
+% Marko, 1 Jan: naming the file and the parameter is Dani's task.
+M2: the bicycle does not touch an obstacle that it passes.
+The planner keeps \SI{0.30}{m} around lethal cells and plans with a footprint that is \SI{0.15}{m} wider than the bicycle, so an obstacle that the camera map draws up to \SI{0.45}{m} to the side of its place in the LiDAR map is still passed without contact.
 
-\tbd{Marko: file and parameter in the team code}
+\dani{source: file and parameter in the team code}
 
-\chg{M3: the bicycle stops in front of an obstacle.}
-\chg{From \SI{5}{km/h} it stops within \SI{0.83}{m}, which leaves a margin of \SI{0.17}{m} at \SI{1}{m} ahead; the camera map may draw an obstacle at most this margin farther away than the LiDAR map.}
+% Marko, 1 Jan 2027: the 0.83 m are in the final report of the team. Not verified from the web chat (the report is not in the repository).
+M3: the bicycle stops in front of an obstacle.
+From \SI{5}{km/h} it stops within \SI{0.83}{m}\chg{~\cite{autobike2026report}}, which leaves a margin of \SI{0.17}{m} at \SI{1}{m} ahead; the camera map may draw an obstacle at most this margin farther away than the LiDAR map.
 An obstacle drawn too near only makes the bicycle stop earlier, so M3 has no limit in that direction.
-
-\tbd{Marko: source of the \SI{0.83}{m}}
 
 \begin{table}[H]
 \centering\small
@@ -45,19 +47,20 @@ M3 & Position ahead & $\leq$ \SI{0.17}{m} farther than the LiDAR map, \SI{1}{m} 
 \end{tabularx}
 \end{table}
 
-\chg{All three requirements are about safety, and a map can meet them and still be of little use: one that forbids free ground is just as safe, but leaves the planner no way through.}
-\chg{We call cells that only the camera map forbids phantoms, and we report how much of the ground they cover.}
+All three requirements are about safety, and a map can meet them and still be of little use: one that forbids free ground is just as safe, but leaves the planner no way through.
+We call cells that only the camera map forbids phantoms, and we report how much of the ground they cover.
 
 \section{Approach}
 \label{sec:impl-elevation}
-\leavevmode\chgon
 A stereo camera sees every point of the scene twice, once in the left and once in the right image, and the closer the point is, the farther it is shifted between the two.
 This shift, the disparity, gives the distance of the point.
 The OAK-D computes it for every pixel on its own processor and delivers the result as a depth image of $640 \times 400$ pixels, about 15 times per second~\cite{luxonis2026depthaicore,autobike2026eval8dec}.
 
-From the depth image on we use the chain that the team built for the LiDAR (\cref{fig:map-pipeline}).
-Each depth pixel becomes a 3-D point, the camera mounting and the pose of the bicycle place it in the map frame, and our port of the team's height update~\cite{miki2022elevation} fuses the points into a grid of \SI{0.1}{m} cells, with the team's parameters.
-For the evaluation we built the map offline from the recordings, once per second from the depth images of the last \SI{3}{s}.
+% Marko, 1 Jan 2027: wording after his comment. The maps of the evaluation were computed from the recordings (offline); the planner did not ride on the camera map.
+\leavevmode\chgon
+From the depth image the Jetson builds the elevation map: a grid of \SI{10}{cm} $\times$ \SI{10}{cm} cells that holds the height of the ground, filled from the camera images of the last \SI{3}{s} with the height update of the team~\cite{miki2022elevation}.
+On this map we apply the traversability criterion of the team, a step of \SI{10}{cm}, and obtain the cost map that goes to the Nav2 planner (\cref{fig:map-pipeline}).
+For the evaluation we computed the map from the recordings, once per second.
 \chgoff
 
 \begin{figure}[H]
@@ -71,20 +74,16 @@ For the evaluation we built the map offline from the recordings, once per second
 \label{sec:method-map}
 
 \paragraph{Recordings and reference.}
-\leavevmode\chgon
 All recordings were made on 8~December at one site: eight before noon, nine in the afternoon and three after dark.
-The LiDAR ran in every recording, so each instant has two maps of the same ground, built with the same chain: the LiDAR map, which is the reference, and the camera map.
-\chgoff
+The LiDAR ran in every recording, so each instant has two maps of the same ground: the LiDAR map, which is the reference, and the camera map.
 
 \paragraph{What the two maps can disagree on.}
-\chgon
 \Cref{fig:map-examples} shows two instants, each as the camera sees it and from above.
 Where both maps forbid the ground (grey), they agree, as on the van in the upper row.
 They can disagree in two ways.
 The camera map can miss something: ground that the LiDAR map forbids stays free (red).
 Or it can invent something: ground that is free in the LiDAR map is forbidden (orange); these are the phantoms, which cover nearly the whole yard in the lower row.
 Missed obstacles are what M1 to M3 are about, phantoms cost ground that the bicycle could use.
-\chgoff
 
 % Pictures of the final presentation: docs/meetings/2026-12-16_final/figs/16dec_map/ (good_1: turn_day_ir1_08.12_b, t = 113 s, afternoon;
 % phantom_p75: loop_day_ir1_08.12, t = 96 s, morning). In these pictures a cell is forbidden within 0.46 m of a lethal cell (README there).
@@ -94,79 +93,78 @@ Missed obstacles are what M1 to M3 are about, phantoms cost ground that the bicy
   \includegraphics[width=0.325\linewidth]{figures/map_afternoon_top.png}\\[0.015\linewidth]
   \includegraphics[width=0.52\linewidth]{figures/map_morning_cam.jpg}\hspace{0.02\linewidth}%
   \includegraphics[width=0.325\linewidth]{figures/map_morning_top.png}
-  \caption{\chg{The camera map against the LiDAR map at one instant in the afternoon (top) and one in the morning (bottom). Left: camera image. Right: the same ground from above, with the bicycle at the bottom and marks every \SI{2}{m}. Grey: forbidden in both maps. Orange: forbidden only in the camera map (phantom). Red: forbidden only in the LiDAR map (missed).}}
+  \caption{The camera map against the LiDAR map at one instant in the afternoon (top) and one in the morning (bottom). Left: camera image. Right: the same ground from above, with the bicycle at the bottom and marks every \SI{2}{m}. Grey: forbidden in both maps. Orange: forbidden only in the camera map (phantom). Red: forbidden only in the LiDAR map (missed).}
   \label{fig:map-examples}
 \end{figure}
 
 \paragraph{Count per obstacle.}
-\leavevmode\chgon
+% Marko, 1 Jan 2027: 'why not 6?'. The count uses the region of the first test, 0.5-6.2 m ahead (appendix C.1). There the 6.2 m are measured from
+% the LiDAR frame dlio_link and are how far the controller reads the map (docs/analysis/2026-12-11_best_map/review_3.md); the front of the bicycle
+% is 0.34 m ahead of dlio_link (results/2026-12-12_nearfield/README.md), so the region ends about 5.9 m ahead of the bicycle. Text: 'up to 6 m'.
 M1 to M3 are counted obstacle by obstacle~\cite{autobike2026objects}.
-An obstacle is a connected group of lethal cells in the LiDAR map, such as the van in \cref{fig:map-examples}, between \SI{0.5}{m} and \SI{6.2}{m} ahead and in the view of the camera; a long obstacle such as a wall is cut into pieces of about \SI{1}{m}.
+An obstacle is a connected group of lethal cells in the LiDAR map, such as the van in \cref{fig:map-examples}, \chg{up to \SI{6}{m} ahead} and in the view of the camera; a long obstacle such as a wall is cut into pieces of about \SI{1}{m}.
 For every obstacle we ask the questions of the three requirements.
 Did the camera map mark it, that is, does it have lethal cells within \SI{1.0}{m} of at least half of the obstacle's cells?
 And if so, how far do its lethal cells lie from those of the LiDAR map, sideways and in the direction of travel?
 We take the median shift from the obstacle's cells to the nearest lethal cells of the camera map.
 Where the automatic count did not pass an obstacle, we looked at the camera picture and decided by hand~\cite{autobike2026handlabels}.
-\chgoff
 
 \paragraph{Phantom area.}
-\leavevmode\chgon
 Phantoms are not counted but measured as an area: the share of the ground known to the LiDAR that only the camera map forbids~\cite{autobike2026perbag}.
 Every lethal cell is widened by the \SI{0.30}{m} that the planner keeps around it.
-\chgoff
 
 \paragraph{State of the stereo calibration.}
-\leavevmode\chgon
 The depth is only right if the two images of the camera are aligned: a point has to lie in the same row of both images, and the measured shift must not carry an offset of its own.
 Both can be checked on a recording without building a map~\cite{autobike2026perbag,autobike2026disparityfix}.
 For the rows, we follow points through the left and the right image and measure by how many rows they differ.
 For the shift, we look at a board at a known distance and compare the measured disparity with the one that this distance requires.
-\chgoff
 
 \section{Results}
 \label{sec:results-elevation}
 
 \paragraph{The calibration changed within the day.}
-\leavevmode\chgon
 The two checks split the day in two (\cref{tab:map-day}).
 Before noon the two images were off by about one row, and the disparity was too small by \SI{1.05}{px}.
 In the afternoon the rows were off by a fifth of that or less, except in the first afternoon recording.
 Nobody recalibrated the camera in between; the only known change is that the camera or the onboard computer was restarted.
 
-% Analytic, flat ground: camera 0.70 m high, pitch 9.1 deg, f = 284.3 px, baseline 7.5 cm (journal 15 Dec, fig_15dec_pixel_height.py, pixel_height.json).
+% Slide 'Far ahead, one pixel decides the distance' of the final presentation: docs/meetings/2026-12-16_final/figs/17dec_zoom/README.md.
+% Frame turn_day_ir1_08.12_b, t = 8 s (afternoon, 400P, flat ground); ground point at 6.09 m, shift 3.50 px (f 284.3 px, B 7.5 cm);
+% camera 0.716 m above the ground; one pixel more: 4.7 m, +16 cm; one pixel less: 8.5 m, -29 cm.
+\leavevmode\chgon
 One pixel sounds small, but for this camera it is a lot (\cref{fig:pixel}).
-Its two lenses are only \SI{7.5}{cm} apart, so ground \SI{6}{m} ahead is shifted by no more than 3.5 pixels between the two images.
-One pixel too little then puts this ground \SI{28}{cm} too low in the map, against \SI{4}{cm} at \SI{1}{m}~\cite{autobike2026journal}.
-Ground that lies too low next to ground that is right is a step, and a step of \SI{10}{cm} is lethal.
+Its two lenses are only \SI{7.5}{cm} apart, so a point on the ground \SI{6}{m} ahead is shifted by only 3.5 pixels between the two images.
+If the camera finds this point one pixel off, it reports it at \SI{4.7}{m} or at \SI{8.5}{m}, and because the camera looks down on the ground, the ground then also lies \SI{16}{cm} too high or \SI{29}{cm} too low in the map~\cite{autobike2026journal}.
+Ground at a wrong height next to ground that is right is a step, and a step of \SI{10}{cm} is lethal.
 \chgoff
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.5\linewidth]{figures/pixel_shift.png}
-  \caption{\chg{What one pixel of disparity error does to the ground in the map, at three distances. The farther the ground, the smaller its shift between the left and the right image, and the more one wrong pixel counts.}}
+  \includegraphics[width=0.405\linewidth]{figures/disparity_overview.png}\hspace{0.015\linewidth}%
+  \includegraphics[width=0.5695\linewidth]{figures/disparity_zoom.png}\\[0.015\linewidth]
+  \includegraphics[width=0.9895\linewidth]{figures/disparity_side.png}
+  \caption{\chg{Far ahead, one pixel decides the distance. Top left: the camera image, with the ground \SIrange{4}{6}{m} ahead in magenta. Top right: the pixels in the white box; a point on the ground \SI{6.1}{m} ahead is shifted by 3.5 pixels between the two images. Bottom: the same point from the side, to scale; a match one pixel to the left or to the right moves it along its viewing ray, and with it the ground up or down.}}
   \label{fig:pixel}
 \end{figure}
 
-\leavevmode\chgon
 The map shows it (\cref{fig:phantom}).
 Before noon the camera map alone forbade between a fifth and more than half of the ground, as in the lower row of \cref{fig:map-examples}.
 In the afternoon it was about a tenth, after dark a little less than a fifth.
 The rows alone do not explain the difference: the first afternoon recording has the largest row offset of the day and still a phantom area of \SI{11}{\percent}~\cite{autobike2026perbag}.
 What separates the two groups is the restart, and why the camera was in a different state in the morning is open (\cref{app:camera-calibration}).
-We judge the requirements on the afternoon recordings.
-\chgoff
 
 % Row offset after dark: figure phantom_per_recording.png (+0.06, -0.04, +0.04 px) and appendix C ('below 0.1 px at night').
+% The afternoon recording with 23 %: about half of it comes from a tilted pose frame (autobike2026tilt); Marko, 1 Jan: not in the caption.
 \begin{table}[H]
-  \centering\small\chgon
-  \caption{The recordings of 8~December: offset between the rows of the left and the right image, and phantom area~\cite{autobike2026perbag}. One afternoon recording reaches \SI{23}{\percent}, about half of it from a tilted pose frame~\cite{autobike2026tilt}.}
+  \centering\small
+  \caption{The recordings of 8~December: offset between the rows of the left and the right image, and phantom area~\cite{autobike2026perbag}.}
   \label{tab:map-day}
   \begin{tabular}{lcc}
     \toprule
     Recordings & Row offset & Phantom area \\
     \midrule
     Before noon (8) & \SIrange{0.92}{0.97}{px} & \SIrange{21}{58}{\percent} \\
-    Afternoon (9) & \SIrange{0.11}{0.21}{px}, the first \SI{1.75}{px} & \SIrange{6}{11}{\percent} \\
+    Afternoon (9) & \SIrange{0.11}{0.21}{px}, the first \SI{1.75}{px} & \SIrange{6}{11}{\percent}\chg{, one \SI{23}{\percent}} \\
     After dark (3) & below \SI{0.1}{px} & \SIrange{16}{20}{\percent} \\
     \bottomrule
   \end{tabular}
@@ -180,14 +178,12 @@ We judge the requirements on the afternoon recordings.
 \end{figure}
 
 \paragraph{The afternoon against the requirements.}
-\leavevmode\chgon
 The three afternoon test recordings contain 188 obstacles.
 In 26 of them the camera picture shows nothing where the LiDAR map has an obstacle, which leaves 162 (\cref{tab:map-results}).
 The camera map marked all of them but one, which was more than \SI{4.5}{m} ahead.
 It placed none of them too far to the side in the median, and one in a single observation.
 Of the 80 obstacles that came within \SI{1}{m} of the bicycle, it placed none too far away.
 The camera map thus meets M3 and misses M1 and M2 by one obstacle each, both far ahead of the bicycle.
-\chgoff
 
 \begin{table}[H]
 \centering\small
@@ -204,44 +200,60 @@ M3 & $\leq$ \SI{0.17}{m} farther at \SI{1}{m} & 0 of 80 obstacles within \SI{1}{
 \end{tabularx}
 \end{table}
 
-\paragraph{The morning cannot be judged.}
-\leavevmode\chgon
-In the morning the same count looks almost as good as in the afternoon, but there it says nothing.
-To see this, we ran the count on places where there is no obstacle at all.
-In the afternoon such an empty place passes in \SIrange{18}{38}{\percent} of the cases; in the morning it passes in \SIrange{80}{89}{\percent}, as often as a real obstacle~\cite{autobike2026objects}.
-The morning map is so full of lethal cells that nearly every place has one within reach, so the count can no longer tell whether the camera saw the obstacle.
-\chgoff
+\paragraph{The morning.}
+\chg{The miscalibration distorted the map of the morning recordings: it is full of phantoms, as in the lower row of \cref{fig:map-examples}, and cannot be used to evaluate the requirements (\cref{app:objects}).}
 
 \paragraph{Repairing the morning afterwards.}
-\chgon
-We tried two ways to remove the phantoms from the morning recordings after the ride (\cref{tab:map-repair}).
+% K296: results/2026-12-20_where_bars_measures/README.md and results/2026-12-20_where_bars_measures.csv (8 morning and 9 afternoon recordings,
+% step only, 0.30 m, 0.5-6 m ahead). Table and figure now use this one source; before, the table mixed K285 (bands, 0.46 m), K274 and K296.
+We tried two ways to remove the phantoms from the morning recordings after the ride (\cref{tab:map-repair}\chg{, \cref{fig:map-repair}}).
 The first corrects the offset of the disparity before the 3-D points are computed~\cite{autobike2026disparityfix}.
 It brought back obstacles that the map had missed, but added phantoms.
 The second deletes lethal patches of fewer than 100 cells from the map~\cite{autobike2026blobfilter}.
-It removed a quarter of the phantom area, but the map missed more.
+It removed \chg{a third} of the phantom area, but the map missed more.
 With both, the morning map still has about three times the phantom area of the untouched afternoon map~\cite{autobike2026measures}.
-A repair afterwards does not replace a correct calibration during the ride: the camera computes the depth while riding, and the wrong matches are stored with it.
+
+\leavevmode\chgon
+A repair afterwards does not replace a correct calibration during the ride.
+The correction works on the depth that the camera delivered: it shifts every pixel by the same disparity, but it does not repeat the matching of the two images.
+A pixel that the miscalibrated camera matched with the wrong partner, or with none, stays wrong~\cite{autobike2026measures}.
+Matching the recorded images again with shifted rows helped only in part (\cref{app:elevation-attempts}).
 \chgoff
 
 \begin{table}[H]
   \centering\small\chgon
-  \caption{The two repairs on the morning recordings. Missed area: share of the ground forbidden by the LiDAR map that the camera map leaves free, in the three distance bands.}
+  \caption{The two repairs on the eight morning recordings, over the ground up to \SI{6}{m} ahead~\cite{autobike2026measures}. Phantom area: share of the ground that only the camera map forbids. Missed area: share of the obstacle area in the view of the camera that the camera map leaves free.}
   \label{tab:map-repair}
-  \begin{tabular}{lll}
+  \begin{tabular}{lcc}
     \toprule
-    Repair & Missed area & Phantom area \\
+    & Phantom area & Missed area \\
     \midrule
-    Disparity offset corrected & 30, 19, \SI{11}{\percent} $\rightarrow$ 17, 6, \SI{4}{\percent} & rises by \SI{5.6}{\percent} \\
-    Small patches deleted & rises & falls by \SI{26}{\percent} \\
-    Both & & \SI{33.3}{\percent}, afternoon without repair \SI{10.5}{\percent} \\
+    Morning, no repair & \SI{39.3}{\percent} & \SI{35.9}{\percent} \\
+    Disparity offset corrected & \SI{45.5}{\percent} & \SI{10.5}{\percent} \\
+    Small patches deleted & \SI{26.6}{\percent} & \SI{48.2}{\percent} \\
+    Both & \SI{33.3}{\percent} & \SI{16.9}{\percent} \\
+    \midrule
+    Afternoon, no repair & \SI{10.5}{\percent} & \SI{10.9}{\percent} \\
     \bottomrule
   \end{tabular}
 \end{table}
 
+% Drawn from results/2026-12-20_where_bars_measures.csv with docs/setup/best_map/fig_where_bars_measures_thesis.py (Autobike-VIO-), nothing recomputed.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/map_repair.png}
+  \caption{\chg{The two repairs by distance, in strips of \SI{0.5}{m}. Correcting the disparity offset lowers the missed area and raises the phantoms, deleting small patches does the opposite. With both, the phantoms of the morning stay far above those of the afternoon at every distance.}}
+  \label{fig:map-repair}
+\end{figure}
+
 \paragraph{Usability.}
-\leavevmode\chgon
+% Blocked path: results/2026-12-12_nearfield/README.md (K262): five rides of the seven fresh recordings of the first test, 431 and 160 of 620 instants;
+% path = cells within 0.10 m of where the rear axle rode in the next 7.2 m; forbidden = within 0.46 m of a lethal cell.
 Every phantom is free ground that the bicycle may not use.
 Even in the afternoon, \SIrange{6}{11}{\percent} of the ground ahead is forbidden only by the camera.
-A first test on all recordings shows what this means for riding (\cref{app:first-map-test}): the camera map blocked the track that the bicycle rode next in \SI{70}{\percent} of the instants, the LiDAR map in \SI{26}{\percent}.
-With an intact calibration the camera map is safe, but the planner cannot use it yet.
+\leavevmode\chgon
+What this means for riding shows on the path that the bicycle took.
+The ground that it rides over in the next \SI{7}{m} is free, since it rode there.
+On five rides of that day the camera map nevertheless forbade a part of this path at \SI{70}{\percent} of the instants, the LiDAR map at \SI{26}{\percent} (\cref{app:first-map-test}).
 \chgoff
+With an intact calibration the camera map is safe, but the planner cannot use it yet.

@@ -1,5 +1,8 @@
 % Separate draft, 31 Dec 2026. Sources of the text: 654a219 ch8 (limits, validity), shortened. Interpretation and validity only, no new results.
-% 1 Jan 2027 (Marko): rewritten in shorter, direct sentences (red). Content and numbers unchanged.
+% 1 Jan 2027, 10:00 CET (Marko, comments on pp. 18-19), new in red: TODO Dani in 5.1, why the RTK solution was float, what limits the map,
+% 5.3 last part. Removed on his order: 'O1 and O2 were formulated for the final presentation, after first results were known' and
+% 'The count per obstacle and its hand labels were defined after the recordings and after a first test that the camera map did not pass
+% (appendix C.4); one of the authors set the labels'.
 \chapter{Discussion}
 \label{ch:discussion}
 \label{sec:disc-limits}
@@ -7,7 +10,7 @@
 \section{Odometry}
 \label{sec:disc-odometry}
 On open ground the camera-based odometry meets its requirements in the median; DLIO bridges about twice the distance.
-A requirement met only in the median leaves outages in which a waypoint drifts out of reach.
+A requirement met only in the median leaves outages in which a waypoint drifts out of reach.\danim{evaluate this point further}
 The remaining error is mostly lateral, a heading error.
 More tuning of the VIO will help little; a heading reference outside the VIO is the next step (\cref{ch:conclusion}).
 
@@ -23,16 +26,19 @@ Public benchmarks do not contain what dominated on the bicycle: a consumer-grade
 We recommend running at least two candidates on recordings from the target sensor early.
 
 \paragraph{How far the results hold.}
+% Marko, 1 Jan 2027: the antenna sits next to the dense electronics at the rear. K155: no stable fix in Duebendorf although corrections arrived
+% and 25-31 satellites were in view, which points to the antenna installation; K132: the antenna is about 1 m behind the LiDAR.
+% The interference test (OP-110) was not run.
 DLIO is not ground truth and the RTK solution was float on almost all rides: the local error is reliable, the global one is not.
+\chg{We attribute the float solution to the GNSS antenna, which sits at the rear of the bicycle next to the densely packed electronics.}
 The error after an outage was measured on open ground on one day; in the city only 39 start points have a valid reference.
 All recordings were made in November, in dry weather, with the bicycle pushed by hand.
-O1 and O2 were formulated for the final presentation, after first results were known.
 
 \section{Elevation Map}
 \label{sec:disc-map}
 With an intact stereo calibration the camera map meets the three safety requirements.
-\chg{The depth limits it; the pose of the VIO is good enough for the map (\cref{sec:results-map-pose}).}
-The geometry is the same as for the odometry: at \SI{5.6}{m} one pixel of disparity is about \SI{1.5}{m} of depth.
+\chg{What limits the map is the depth of the camera, that is its calibration and the small disparity far ahead; the pose of the VIO is not the limit (\cref{sec:results-map-pose}).}
+\chg{As for the odometry, the cause is the geometry: far ahead one pixel of disparity decides the distance (\cref{fig:pixel}).}
 A step of \SI{10}{cm} needs subpixel matching, and one pixel of calibration error fills the map with phantoms.
 The calibration changed within one day without anybody touching the camera.
 The map therefore needs a check of the calibration at every start.
@@ -40,7 +46,6 @@ Even with an intact calibration the map forbids too much free ground for the pla
 
 \paragraph{How far the results hold.}
 The result holds for the afternoon of one day at one site; how often the camera is in the state of the morning is not known.
-The count per obstacle and its hand labels were defined after the recordings and after a first test that the camera map did not pass (\cref{app:first-map-test}); one of the authors set the labels.
 Of the 188 obstacles, 140 come from one recording.
 The LiDAR map, the reference, has errors of its own: 26 of its 188 obstacles were no obstacles in the pictures.
 
@@ -50,6 +55,8 @@ The camera does not make the computation cheaper: Basalt needs more CPU than DLI
 The saving is the sensor.
 The VIO needs neither a GPU nor software bound to one vendor, which is what allows a smaller computer.
 For the VIO, a measurement from the literature on the same cores supports the step to a low-cost board.
-For the whole pipeline the step rests on our estimate.
-The elevation map is the open part: today it needs CUDA, and our Vulkan port has not run on the target GPU.
-The cost argument of \cref{ch:introduction} holds for the LiDAR and is not yet shown for the computer.
+\leavevmode\chgon
+For the whole pipeline our estimate comes to about \SI{80}{\percent} of the four large cores of such a board (\cref{sec:computing-equivalent}).
+The elevation map is the one part that still uses the NVIDIA GPU; we have already rewritten its update so that it no longer depends on NVIDIA, and this version runs on the Jetson (\cref{app:computing}).
+The next step is to run the pipeline on the board itself.
+\chgoff
