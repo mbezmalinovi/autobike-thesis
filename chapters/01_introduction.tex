@@ -4,9 +4,9 @@
 \label{ch:introduction}
 
 \section{Motivation}
-% TODO Dani: Remove the first sentence. Change the second accordingly.
-Bike-sharing systems went through several generations before they became successful~\cite{fishman2016bikeshare}.
-Today their largest operating cost is rebalancing, moving bicycles from where trips end to where they start: it accounts for \SI{30}{\percent} to over \SI{50}{\percent} of the operating costs~\cite{itdp2018bikeshare}.
+% Dani (2 Jan): 'Remove the first sentence. Change the second accordingly.' Implemented in blue. Removed:
+% | Bike-sharing systems went through several generations before they became successful~\cite{fishman2016bikeshare}.
+\chgd{The largest operating cost of bike-sharing systems is rebalancing, moving bicycles from where trips end to where they start: it accounts for \SI{30}{\percent} to over \SI{50}{\percent} of the operating costs~\cite{itdp2018bikeshare}.}
 Autonomous bicycles that reposition themselves have been proposed as an answer~\cite{sanchez2020autonomous}; an agent-based simulation concluded that the efficiency of such a fleet could compensate for the additional cost of the bicycles~\cite{sanchez2022performance}.
 The AutoBike, developed in a focus project at ETH Zurich~\cite{autobike2026report}, is such a bicycle: it drives itself to the next user or back to a station and so removes the vans and the staff that rebalancing needs today.
 
@@ -14,28 +14,42 @@ Whether autonomy pays off is decided by the cost it adds to every single bicycle
 A shared bicycle is also parked unattended in public space: in Paris, 9,000 bicycles of the Vélib' system were damaged or stolen in one year, at about EUR~650 for a new bicycle~\cite{citylab2013velib}.
 The LiDAR of the AutoBike alone costs more than such a complete shared bicycle, and the onboard computer it requires costs almost three times as much as the LiDAR (\cref{tab:components}).
 This thesis therefore examines whether the stereo camera that is already mounted on the bicycle can replace the LiDAR, and whether the software then fits a low-cost computer.
-%TODO Dani: In general, this applies not  only to this part, try to guide readers when reading. Here the next chapter pops up and a reader doesn't understand why "The AutoBike System" should be discussed next.
+% Dani (2 Jan): 'In general, this applies not only to this part, try to guide readers when reading. Here the next chapter pops up and a reader doesn't understand why "The AutoBike System" should be discussed next.' Implemented in blue: bridge sentences here, before the research question, and at the start of 2.1, 2.2 (test of O1 and O2), 2.3.1, 2.3.2 and 2.4.
+\chgd{Before the question is stated precisely, the next section describes how the bicycle drives today and what the LiDAR does in it.}
 
 \section{The AutoBike System}
 \label{sec:autobike}
 \label{sec:hardware}
-%TODO Dani: Add an illustration of both tasks of the LiDAR. Define the term IMU as IMU, the Inertial Measurement Unit. From the part with Nav2 plans... not very clear. Write it more clearly. 
-%TODO Dani: Explain quickly like the "the camera" section the specs of the LiDAR. But only such that the reader later in the text (in the discussion and the conclusion) can understand the advantages and disadvantages of the LiDAR.
+%TODO Dani (OPEN, figure needed): Add an illustration of both tasks of the LiDAR.
+% Dani (2 Jan): 'Define the term IMU as IMU, the Inertial Measurement Unit. From the part with Nav2 plans... not very clear. Write it more clearly.' Implemented in blue.
+% Dani (2 Jan): 'Explain quickly like the "the camera" section the specs of the LiDAR. But only such that the reader later in the text (in the discussion and the conclusion) can understand the advantages and disadvantages of the LiDAR.' Implemented in blue as the paragraph 'The LiDAR'.
 The AutoBike drives autonomously at walking speed, \SI{5}{km/h} (\SI{1.39}{m/s})~\cite{autobike2026report}.
 \Cref{fig:bike} shows its sensors and its computer.
 \paragraph{How the bicycle drives today.}
 The software runs on ROS~2 Humble on the onboard computer, an NVIDIA Jetson AGX Orin 64\,GB.
 The LiDAR, a Hesai JT128, has two tasks.
-First, DLIO~\cite{chen2023dlio} estimates the pose of the bicycle from the LiDAR scans and the LiDAR's IMU.
+\chgd{First, Direct LiDAR-Inertial Odometry (DLIO)~\cite{chen2023dlio} estimates the pose of the bicycle, its position and orientation, from the LiDAR scans and the LiDAR's inertial measurement unit (IMU).}
 Second, the LiDAR points are fused into an elevation map, a grid of $\SI{10}{cm} \times \SI{10}{cm}$ cells that stores the height of the ground around the bicycle, in which curbs, steps and ramps are detected.
-Nav2 plans a path on this map and follows it with the pose from DLIO; the GNSS receiver aligns the route with the odometry but does not correct the pose itself: on every accepted fix, a filter updates the upcoming waypoints in the odometry frame~\cite{autobike2026report,autobike2026teamcode}.
+% Before 2 Jan: 'Nav2 plans a path on this map and follows it with the pose from DLIO; the GNSS receiver aligns the route with the odometry but does not correct the pose itself: on every accepted fix, a filter updates the upcoming waypoints in the odometry frame.'
+% Waypoints: route file with latitude/longitude, converted to the odometry frame after every fix; goals sent one after another (docs/analysis/2026-12-06_gnss_handling/README.md, steps 11 and 12).
+\chgd{Nav2, the navigation framework of ROS~2, plans a path on this map and follows it with the pose from DLIO.}
+\chgd{The route itself is a list of waypoints, positions in GNSS coordinates that the bicycle drives to one after the other~\cite{autobike2026gnsshandling}.}
+\chgd{The GNSS receiver does not correct the pose: on every accepted fix, a filter aligns the route with the odometry again and moves the upcoming waypoints accordingly~\cite{autobike2026report,autobike2026teamcode}.}
+
+% Hesai product page and user manual, read on 2 Jan 2027: 128 channels, 360 degrees horizontally, 60 m maximum range, '128-Channel Mechanical Lidar'.
+% 230,000 points per scan: team report, as cited in the old version (654a219, ch2). 10 Hz: as in the recordings (Section 2.2).
+\paragraph{The LiDAR.}
+\chgd{The LiDAR measures the distance of every point directly, from the travel time of its own laser light, so it needs neither daylight nor texture.}
+\chgd{Its 128 laser channels rotate and cover the full circle around the bicycle, up to a range of \SI{60}{m}~\cite{hesai2026jt128,hesai2026jt128manual}.}
+\chgd{On the bicycle it delivers about 230,000 points per scan, ten times per second~\cite{autobike2026report}.}
 
 \paragraph{The camera.}
-%TODO Dani: Reference an image to tell the reader where the camera is.
-The OAK-D Pro W PoE is already mounted at the front of the bicycle; so far the team has used it only for the parking maneuver.
+% Dani (2 Jan): 'Reference an image to tell the reader where the camera is.' Implemented in blue.
+\chgd{The OAK-D Pro W PoE is already mounted at the front of the bicycle (\cref{fig:bike}).}
+\chgd{So far the team has used it only for the parking maneuver.}
 It has two global-shutter sensors with a baseline of \SI{7.5}{cm}, an on-device processor that computes the stereo depth, an infrared dot projector and an infrared flood light for dark scenes, and an integrated IMU~\cite{luxonis2026oakdprow}.
-It has no moving parts and costs about half as much as the LiDAR. 
-%TODO Dani: back up the cost claim with a reference
+% Dani (2 Jan): 'back up the cost claim with a reference'. Implemented in blue: USD 679 against USD 1,260 in Table 1.1.
+It has no moving parts and costs about half as much as the LiDAR \chgd{(\cref{tab:components})}.
 
 % Picture of the final presentation, sent by Marko on 1 Jan 2027 (slide 'The bike today'), cropped.
 \begin{figure}[H]
@@ -45,12 +59,12 @@ It has no moving parts and costs about half as much as the LiDAR.
   \label{fig:bike}
 \end{figure}
 
-%TODO Dani: This part is a bit reduntant. 
+% Dani (2 Jan): 'This part is a bit redundant.' Implemented: the sentence below is removed, it repeated the last sentence of 1.1 and the second sentence of 1.3.
+% | The second part requires that the remaining software fits such a board.
 \paragraph{What a replacement would save.}
 % 1,260 + 3,499 + 679 = 5,438; 679 + 309 = 988; 5,438 - 988 = 4,450; 3,499 - 309 = 3,190
 LiDAR, onboard computer and camera together cost USD~5,438 at list prices (\cref{tab:components}); the camera with an RK3588 board at USD~309 costs USD~988.
 A replacement would thus save USD~4,450 per bicycle: USD~1,260 by removing the LiDAR and USD~3,190 by replacing the Jetson with the low-cost board.
-The second part requires that the remaining software fits such a board.
 In July 2026 NVIDIA raised the list price of the Jetson from USD~1,999 to USD~3,499 and gives no availability guarantee for it~\cite{nvidia2026faq,cnx2026jetsonprices}.
 
 \begin{table}[H]
@@ -74,14 +88,16 @@ RK3588 board (not installed) & Low-cost ARM computer: four Cortex-A76 and four C
 \end{tabularx}
 \end{table}
 
-%TODO Dani: Was DLIO introduced somewhere? If not, we should always at the first time define such terms: Direct LiDAR Inertial Odometry
+% Dani (2 Jan): 'Was DLIO introduced somewhere? If not, we should always at the first time define such terms: Direct LiDAR Inertial Odometry'. Implemented in blue at its first use in 1.2, together with IMU.
 \section{Problem Statement and Research Questions}
 \label{sec:portability}
 To remove the LiDAR, the stereo camera has to take over its two tasks: the localization, through stereo visual-inertial odometry (VIO) instead of DLIO, and the elevation map, through stereo depth instead of the LiDAR points.
 To replace the onboard computer as well, the camera-based pipeline has to fit a low-cost board.
 The solution must therefore not depend on software that exists only for NVIDIA hardware, such as CUDA or a license bound to the platform.
 
-% TODO Dani The previous paragraph doesn't introduce the research questions. Add a smooth transition to the research questions.
+% Dani (2 Jan): 'The previous paragraph doesn't introduce the research questions. Add a smooth transition to the research questions.' Implemented in blue.
+\chgd{This leads to the research question of this thesis and to three sub-questions, one for each task of the LiDAR and one for the computer.}
+
 % Marko, 1 Jan: the research question is 'Replacing the LiDAR with the camera on low-cost hardware'.
 \begin{quote}
 \textbf{Research question.} \emph{Can the camera replace the LiDAR of the autonomous bicycle on low-cost hardware?}
@@ -95,15 +111,15 @@ The solution must therefore not depend on software that exists only for NVIDIA h
 Q1 and Q2 are answered on recordings of the bicycle, with the LiDAR as the reference.
 All measurements were made on the Jetson of the bicycle, where the LiDAR and DLIO were available on the same rides; Q3 is answered with the load measured there, converted to the low-cost board.
 
-%TODO Dani: Use the same structure as the table of contents in the beginning.
+%TODO Dani (PARTLY, 2 Jan, blue: the content column now names the sections in the order and with the titles of the table of contents; Dani, check whether you meant more than that): Use the same structure as the table of contents in the beginning.
 \section{Outline}
 \begin{center}\small
 \begin{tabularx}{\textwidth}{@{}P{1.6cm}P{3.6cm}L@{}}
 \toprule
 \textbf{Chapter} & \textbf{Title} & \textbf{Content} \\
 \midrule
-\ref{ch:odometry} & Odometry & Q1: requirements, evaluation method, choice of the pipeline, results \\
-\ref{ch:elevation} & Elevation Map & Q2: requirements, map from stereo depth, evaluation method, results \\
+\ref{ch:odometry} & Odometry & \chgd{Q1: requirements, evaluation method, pipeline selection and tuning, results} \\
+\ref{ch:elevation} & Elevation Map & \chgd{Q2: requirements, map from stereo depth, evaluation method, results} \\
 \ref{ch:computing} & Computing & Q3: measured load and its equivalent on low-cost hardware \\
 \ref{ch:discussion} & Discussion & What the results mean and how far they hold \\
 \ref{ch:conclusion} & Conclusion and Outlook & Answer to the research question and next steps \\
