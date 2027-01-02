@@ -12,10 +12,10 @@ This chapter answers Q2: whether the stereo depth of the camera can replace the 
 
 \section{Requirements}
 \label{sec:goals-map}
-% TODO Dani (written on the old version in Overleaf, 1 Jan; still applies): Add illustrations. To do for Dani. Use the illustrations from PowerPoint
+% Dani (1 Jan, on the old version): 'Add illustrations. To do for Dani. Use the illustrations from PowerPoint'. Implemented in blue on 2 Jan with three slides of the final presentation (Fig. 3.1). Dani, check.
 The elevation map tells the planner where the bicycle cannot ride.
 A cell is lethal when its step, the height range within its $3 \times 3$ neighborhood, reaches \SI{0.10}{m}; the planner replans when a lethal cell lies on its path within \SI{6}{m}~\cite{autobike2026teamcode}.
-\Cref{tab:goals-map} lists the three requirements that follow; the LiDAR map is the reference.
+\Cref{tab:goals-map} lists the three requirements that follow\chgd{, and \cref{fig:map-req} shows them}; the LiDAR map is the reference.
 
 M1: no obstacle is missed.
 Every step that is lethal in the LiDAR map is lethal in the camera map, up to \SI{6}{m} ahead.
@@ -31,6 +31,16 @@ The planner keeps \SI{0.30}{m} around lethal cells and plans with a footprint th
 M3: the bicycle stops in front of an obstacle.
 From \SI{5}{km/h} it stops within \SI{0.83}{m}~\cite{autobike2026report}, which leaves a margin of \SI{0.17}{m} at \SI{1}{m} ahead; the camera map may draw an obstacle at most this margin farther away than the LiDAR map.
 An obstacle drawn too near only makes the bicycle stop earlier, so M3 has no limit in that direction.
+
+% Picture of the final presentation (BA_Dani_Marko_Thesis_Final.pptx, sent by Marko on 2 Jan 2027), slide s 'Detect 10 cm objects up to 6 m', '45 cm width accuracy up to 6 m' and '0.83 m braking, 0.17 m margin', cropped; the badge 'Elevation map' and the label with the typo 'longitudal' left out.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.485\linewidth]{figures/map_req_m1.png}\hspace{0.02\linewidth}%
+  \includegraphics[width=0.485\linewidth]{figures/map_req_m2.png}\\[0.015\linewidth]
+  \includegraphics[width=0.6\linewidth]{figures/map_req_m3.png}
+  \caption{\chgd{The three requirements for the elevation map. Top left: every obstacle of \SI{10}{cm} or more is lethal, up to \SI{6}{m} ahead (M1). Top right: the clearance of \SI{30}{cm} around lethal cells and the footprint margin of \SI{15}{cm} give the \SI{45}{cm} of M2. Bottom: the bicycle stops within \SI{0.83}{m}, which leaves a margin of \SI{0.17}{m} at \SI{1}{m} ahead (M3).}}
+  \label{fig:map-req}
+\end{figure}
 
 \begin{table}[H]
 \centering\small
@@ -76,8 +86,10 @@ For the evaluation we computed the map from the recordings, once per second.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{figures/map_pipeline.png}
-  \caption{From the depth image to a lethal cell. The chain after the depth image is the same for the LiDAR points and for the camera depth.}
+  % 2 Jan 2027: the four pictures of the slide 'Elevation map' (stereo picture, depth map, elevation map, cost map) of the final presentation, set in one row.
+  % Before: figures/map_pipeline.png (five boxes: depth image, 3-D points, height cells, terrain features, lethal cell).
+  \includegraphics[width=\linewidth]{figures/map_chain.png}
+  \caption{\chgd{From the stereo image to the planner: the camera computes the depth image, and the Jetson builds the elevation map and from it the cost map with the lethal cells. The steps after the depth image are the same for the LiDAR points and for the camera depth.}}
   \label{fig:map-pipeline}
 \end{figure}
 
@@ -190,8 +202,10 @@ What separates the two groups is the restart, and why the camera was in a differ
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{figures/phantom_per_recording.png}
-  \caption{Phantom area per recording of 8~December in clock order, with the resolution, the infrared projector, the share of time standing and the row offset of the rectified images. The phantom area follows the time of day, not the projector.}
+  % 2 Jan 2027: redrawn from results/2026-12-17_perbag_phantom_summary.csv (Autobike-VIO-; step criterion, inflation 0.30 m), the values of the figure before.
+  % The figure before (phantom_per_recording.png, with distance bands, resolution, standing share and row offset per recording) is now Fig. C.1.
+  \includegraphics[width=\linewidth]{figures/phantom_by_recording.pdf}
+  \caption{\chgd{Phantom area of every recording of 8~December in clock order. It follows the time of day, not the infrared light: before noon the rows of the two images were off by \SIrange{0.92}{0.97}{px}, later by \SI{0.21}{px} or less, except in the first afternoon recording. \Cref{fig:phantom-detail} gives the details per recording.}}
   \label{fig:phantom}
 \end{figure}
 

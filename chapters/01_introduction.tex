@@ -20,14 +20,14 @@ This thesis therefore examines whether the stereo camera that is already mounted
 \section{The AutoBike System}
 \label{sec:autobike}
 \label{sec:hardware}
-%TODO Dani (OPEN, figure needed): Add an illustration of both tasks of the LiDAR.
+% Dani (2 Jan): 'Add an illustration of both tasks of the LiDAR.' Implemented in blue with the slide 'New pipeline' of the final presentation (Fig. 1.2 in Section 1.3). Dani, check whether this is the illustration you meant.
 % Dani (2 Jan): 'Define the term IMU as IMU, the Inertial Measurement Unit. From the part with Nav2 plans... not very clear. Write it more clearly.' Implemented in blue.
 % Dani (2 Jan): 'Explain quickly like the "the camera" section the specs of the LiDAR. But only such that the reader later in the text (in the discussion and the conclusion) can understand the advantages and disadvantages of the LiDAR.' Implemented in blue as the paragraph 'The LiDAR'.
 The AutoBike drives autonomously at walking speed, \SI{5}{km/h} (\SI{1.39}{m/s})~\cite{autobike2026report}.
 \Cref{fig:bike} shows its sensors and its computer.
 \paragraph{How the bicycle drives today.}
 The software runs on ROS~2 Humble on the onboard computer, an NVIDIA Jetson AGX Orin 64\,GB.
-The LiDAR, a Hesai JT128, has two tasks.
+The LiDAR, a Hesai JT128, has two tasks \chgd{(\cref{fig:pipeline})}.
 \chgd{First, Direct LiDAR-Inertial Odometry (DLIO)~\cite{chen2023dlio} estimates the pose of the bicycle, its position and orientation, from the LiDAR scans and the LiDAR's inertial measurement unit (IMU).}
 Second, the LiDAR points are fused into an elevation map, a grid of $\SI{10}{cm} \times \SI{10}{cm}$ cells that stores the height of the ground around the bicycle, in which curbs, steps and ramps are detected.
 % Before 2 Jan: 'Nav2 plans a path on this map and follows it with the pose from DLIO; the GNSS receiver aligns the route with the odometry but does not correct the pose itself: on every accepted fix, a filter updates the upcoming waypoints in the odometry frame.'
@@ -94,6 +94,14 @@ RK3588 board (not installed) & Low-cost ARM computer: four Cortex-A76 and four C
 To remove the LiDAR, the stereo camera has to take over its two tasks: the localization, through stereo visual-inertial odometry (VIO) instead of DLIO, and the elevation map, through stereo depth instead of the LiDAR points.
 To replace the onboard computer as well, the camera-based pipeline has to fit a low-cost board.
 The solution must therefore not depend on software that exists only for NVIDIA hardware, such as CUDA or a license bound to the platform.
+
+% Picture of the final presentation (BA_Dani_Marko_Thesis_Final.pptx, sent by Marko on 2 Jan 2027), slide 'New pipeline', cropped.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/pipeline_new.png}
+  \caption{\chgd{The software of the bicycle with the proposed change: the camera takes over the two tasks of the LiDAR, the odometry and the elevation map. Nav2, the GNSS correction and the drive stay as they are.}}
+  \label{fig:pipeline}
+\end{figure}
 
 % Dani (2 Jan): 'The previous paragraph doesn't introduce the research questions. Add a smooth transition to the research questions.' Implemented in blue.
 \chgd{This leads to the research question of this thesis and to three sub-questions, one for each task of the LiDAR and one for the computer.}

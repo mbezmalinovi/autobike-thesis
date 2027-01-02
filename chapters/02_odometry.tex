@@ -13,7 +13,7 @@ This chapter answers Q1: whether stereo VIO can replace DLIO for the localizatio
 
 \section{Requirements}
 \label{sec:goals}
-% TODO Dani (written on the old version in Overleaf, 1 Jan; still applies, also for Section 3.1): Add illustrations. To do for Dani. Use the illustrations from PowerPoint
+% Dani (1 Jan, on the old version): 'Add illustrations. To do for Dani. Use the illustrations from PowerPoint'. Implemented in blue on 2 Jan with the slides of the final presentation (Fig. 2.1 here, Fig. 3.1 in Section 3.1). Dani, check.
 % Dani (2 Jan): 'Explain here before we start with the details that instead of just testing the performance of the camera in odometry, we wanted to see what the requirements are such that we can infer if our camera or any other camera can be used for the odometry as well. Remove the first sentence'. Implemented in blue. Removed: 'The requirements follow from what the bicycle needs the pose for.'
 %TODO Dani (OPEN, Dani's figure): I will add an illustration that shows what we should avoid to still be able to reach the goals.
 % Dani (2 Jan): 'You use waypoint before explaining what a waypoint is and how it works in the pipeline. Briefly explain this before using the term.' Implemented in blue (also in 1.2).
@@ -27,7 +27,7 @@ RTK-GNSS does not correct the pose itself: an extended Kalman filter (EKF) re-es
 The pose used by the controller and the maps is therefore always the odometry, and GNSS bounds its drift only through the waypoints.
 While GNSS is missing, the waypoints are not moved, and every error of the odometry shifts them against the real path by the same amount.
 A waypoint that has drifted off the path, for example into a wall, cannot be reached any more.
-The odometry therefore has to bridge a GNSS outage with an error small enough that the next waypoints stay reachable.
+The odometry therefore has to bridge a GNSS outage with an error small enough that the next waypoints stay reachable \chgd{(\cref{fig:odo-req})}.
 
 % OP-249 (Dani): the outage length and the lateral limit come from the final presentation; no source in the repository yet.
 % Before 2 Jan: 'As the design case we take an outage of 60 m' with a yellow TBD 'Dani, OP-249: source of the 60 m'. Longest gap: tab:gnss (results/2026-12-06_missing_rates/gnss_gaps.csv, K208).
@@ -35,6 +35,16 @@ The odometry therefore has to bridge a GNSS outage with an error small enough th
 Along the path, an intermediate waypoint counts as reached within \SI{1.5}{m}~\cite{autobike2026report}, so a longitudinal error below \SI{1.5}{m} still brings the bicycle to the waypoint \chgd{(O1, the first odometry requirement)}.
 Across the path, the limit follows from how far a waypoint may move sideways before the bicycle can no longer reach it; we set it to \SI{2.15}{m} (O2) \tbd{Dani, OP-249: derivation}.
 Two further requirements follow from the stack that uses the pose: the controller reads the pose 20 times per second~\cite{nav2controllerserver,autobike2026teamcode}, and the odometry must not fail without this being detected.
+
+% Picture of the final presentation (BA_Dani_Marko_Thesis_Final.pptx, sent by Marko on 2 Jan 2027), slide s with the waypoints, '< 1.5 m longitudinal' and '< 2.15 m lateral', cropped; the badge 'Odometry' and the label 'Drifts to far' removed.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{figures/odo_req_outage.png}\\[0.015\linewidth]
+  \includegraphics[width=0.59\linewidth]{figures/odo_req_longitudinal.png}\hspace{0.02\linewidth}%
+  \includegraphics[width=0.34\linewidth]{figures/odo_req_lateral.png}
+  \caption{\chgd{What the requirements O1 and O2 protect against. Top: while GNSS is missing, the waypoints are not corrected, and the drift of the odometry moves them away from the path. Bottom left: a waypoint counts as reached within \SI{1.5}{m}, which limits the error along the path (O1). Bottom right: the limit of the error across the path (O2).}}
+  \label{fig:odo-req}
+\end{figure}
 
 \begin{table}[H]
 \centering\small
@@ -58,13 +68,13 @@ O4 & Robustness & No undetected failure & Detected failures are handled by the b
 \label{ch:evaluation}
 % Marko, 1 Jan: the evaluation method has to come before the results of the pipeline comparison, as in the final presentation.
 % Dani (2 Jan): 'This part is very confusing. It could be explained much simpler: Three types of routes: Dübendorf (village and field conditions), city center (busy urban environment) and night rides (in a hangar with little texture and on an airfield). Then briefly explain how we weighted each ride and why we weighted them.' Implemented in blue.
-%TODO Dani (OPEN, pictures needed): Add an image of each type of route.
+% Dani (2 Jan): 'Add an image of each type of route.' Implemented in blue with the slide 'Our test: 11 recordings' of the final presentation (Fig. 2.2).
 \paragraph{Recordings.}
 % Weights: docs/decisions/2026-11-25_night_protocol.md (Marko, 25 Nov, OP-135): Dübendorf 2.0, ETH day 1.0, night 0.5.
 % Reasons documented there: Dübendorf = the only recordings with GNSS over the whole ride; night = less relevant than daytime operation.
 % 'Most likely operating case' is Marko's wording of 1 Jan 2027. Route type of the Dübendorf rides: panel title of figures/outage_dlio_vs_basalt.png.
 % K103, K135: the hangar has the fewest image features and the lowest contrast of all recordings.
-\chgd{The recordings cover three types of route (\cref{tab:recordings}).}
+\chgd{The recordings cover three types of route (\cref{fig:recordings}, \cref{tab:recordings}).}
 \chgd{The four Dübendorf rides lead by day across an airfield, a village and fields.}
 \chgd{The five city-center rides lead through the busy ETH city center at midday.}
 \chgd{The two night rides were made on the airfield, one of them through a hangar with little texture.}
@@ -80,6 +90,14 @@ The pipelines process these recordings offline; the selected pipeline was then a
 % | The four rides at Dübendorf, by day across the airfield, a village and fields and with GNSS over the whole ride, are the most likely operating case and count twice.
 % | The five rides through the ETH city center, at midday on a busy day and with up to \SI{43}{\percent} of a ride without an RTK solution, count once.
 % | The two night rides, one of them through a hangar with little texture and without GNSS, count half.
+
+% Picture of the final presentation (BA_Dani_Marko_Thesis_Final.pptx, sent by Marko on 2 Jan 2027), slide 'Our test: 11 recordings', cropped.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/recordings_types.png}
+  \caption{\chgd{The three types of route, each with a camera image and its weight in the averages: the Dübendorf rides by day, the city-center rides by day and the night rides, one of them through a hangar.}}
+  \label{fig:recordings}
+\end{figure}
 
 \begin{table}[H]
   \centering\small
@@ -322,7 +340,16 @@ After the three improvements of \cref{tab:tuning-overview}, the error over \SI{1
 The median error over \SI{10}{m} is \SIrange{0.080}{0.098}{m} on \chgd{the four Dübendorf rides.}
 \chgd{In the city center it is} \SIrange{0.10}{0.11}{m} on the sidewalk and the bike lane, \SIrange{0.176}{0.192}{m} on \chgd{the streets} and \SI{0.215}{m} on the crowded square~\cite{autobike2026finalprep}.
 The odometry is thus about twice as accurate \chgd{at Dübendorf as in the city center}.
-Turns are the largest remaining error source: the median error of the turn segments is \SI{0.22}{m}, twice that of the straight segments (\cref{sec:results-turns}).
+Turns are the largest remaining error source \chgd{(\cref{fig:turns})}: the median error of the turn segments is \SI{0.22}{m}, twice that of the straight segments (\cref{sec:results-turns}).
+
+% Picture of the final presentation (BA_Dani_Marko_Thesis_Final.pptx, sent by Marko on 2 Jan 2027), slide 'Challenges in Odometry' (first of the two), plot cropped.
+% TODO Dani: name the recording and the reference of this plot in the caption (not stated on the slide or in its notes).
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/turns_heading_error.png}
+  \caption{\chgd{Heading error of the VIO along one ride, from light (small) to dark (large). The error changes at the turns, marked by circles with the turn angle, the turn rate and the change of the error, and is carried along between them.}}
+  \label{fig:turns}
+\end{figure}
 
 % Marko, 1 Jan: not read by Marko, Dani has to review this paragraph.
 % Dani (2 Jan): 'Here add a brief explanation or reference to our goals. Why 60m.', 'explain what the 95th percentile is.' and 'Still not quite understandable if goals were reached.' Implemented in blue, with the numbers that were already in this paragraph; the values at 60 m of the final presentation stay a yellow TBD (OP-249).
@@ -356,8 +383,10 @@ The total horizontal error reaches \SI{1.5}{m} in the median after \SI{58}{m} fo
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{figures/outage_dlio_vs_basalt.png}
-  \caption{Horizontal position error against the distance without GNSS, for Basalt (tuned) and DLIO: median and band up to the 90th percentile. Dashed: \SI{1.5}{m}. The city and night panels rest on few start points.}
+  % 2 Jan 2027: redrawn from results/2026-12-07_a1_s5s6/along_cross_vs_length.csv (Autobike-VIO-; W = 50 m, airfield_day, robust2_gnsscx and dlio), the source of Table 2.6.
+  % Before: figures/outage_dlio_vs_basalt.png (total error up to 350 m in three panels: Dübendorf, city, night; band up to the 90th percentile).
+  \includegraphics[width=\linewidth]{figures/outage_along_across.pdf}
+  \caption{\chgd{Error after a simulated GNSS outage on the four Dübendorf rides, along (left) and across (right) the direction of travel, for Basalt (tuned) and DLIO: median and band up to the 95th percentile. Dashed: the limits of O1 and O2. Dotted: the design case of \SI{60}{m}.}}
   \label{fig:outage}
 \end{figure}
 

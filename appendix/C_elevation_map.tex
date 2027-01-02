@@ -253,10 +253,18 @@ The pose is therefore not what limits the camera map; the depth is.
 These results come from one day and one site, with the LiDAR map, itself not free of errors, as the reference.
 Within these limits, the elevation map from the stereo camera of the bike cannot replace the LiDAR map: no filtering of the depth or the map closes a gap of one to two orders of magnitude in phantom area, because every filter only trades phantom against missed obstacles (\cref{sec:disc-map}).
 
+% Moved here from Section 3.4 on 2 Jan 2027 (there replaced by a simpler bar chart of the same values).
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/phantom_per_recording.png}
+  \caption{Phantom area per recording of 8~December in clock order, with the resolution, the infrared projector, the share of time standing and the row offset of the rectified images, split by the distance ahead.}
+  \label{fig:phantom-detail}
+\end{figure}
+
 \paragraph{Morning and afternoon.}
 % K274, K284, K285, K286, K287, K293, K294, K296; all exploratory, after the test
 Further analyses of the same recordings show that the failure is not uniform.
-Per recording, the phantom share of the area known to the LiDAR follows the time of day: with the step criterion alone and lethal cells inflated by \SI{0.30}{m}, it is \SIrange{21}{58}{\percent} (median \SI{32}{\percent}) in the eight recordings before noon, \SIrange{6}{11}{\percent} in eight of the nine afternoon recordings and \SIrange{16}{20}{\percent} in the three after dark~\cite{autobike2026perbag}.
+Per recording, the phantom share of the area known to the LiDAR follows the time of day \chgd{(\cref{fig:phantom-detail})}: with the step criterion alone and lethal cells inflated by \SI{0.30}{m}, it is \SIrange{21}{58}{\percent} (median \SI{32}{\percent}) in the eight recordings before noon, \SIrange{6}{11}{\percent} in eight of the nine afternoon recordings and \SIrange{16}{20}{\percent} in the three after dark~\cite{autobike2026perbag}.
 The ninth afternoon recording reaches \SI{23}{\percent}, but about half of its phantom area is an artifact of a pose frame tilted by \SI{8}{\degree}: with the pose leveled, its phantom area falls from \SI{9.86}{m^2} to \SI{5.00}{m^2} per instant~\cite{autobike2026tilt}.
 The infrared projector and whether the bike moves do not explain the difference, and turning raises the morning phantoms (from \SI{33.5}{\percent} at yaw rates below \SI{5}{\degree\per\second} to \SI{58.1}{\percent} at \SIrange{15}{30}{\degree\per\second}) without causing the gap to the afternoon (\SI{10.1}{\percent} and \SI{13.3}{\percent})~\cite{autobike2026perbag,autobike2026journal}.
 The morning recordings share two measured properties of the depth: the rows of the rectified images are offset by \SIrange{0.92}{0.97}{px} (\SIrange{0.11}{0.21}{px} in the afternoon), and against a reference board the disparity is too small by \SI{1.05}{px} (\SI{95}{\percent} interval 0.92 to 1.19), an offset rather than a scale error~\cite{autobike2026perbag,autobike2026disparityfix}.
