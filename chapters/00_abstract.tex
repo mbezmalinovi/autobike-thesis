@@ -10,12 +10,16 @@
 \setlength{\parskip}{0.8\baselineskip}
 \newcommand{\abslabel}[1]{\textbf{#1.}\enspace}
 
+%TODO Dani: Suggestion for the abstract: AutoBike is an autonomous bicycle that aims to solve the redistribution problem of bike sharing. This bachelor thesis tries to reduce the cost of the AutoBike to make it a more attractive solution for bike-sharing companies. It analyses whether the camera on the bike can replace the LiDAR, and whether the computing unit can be replaced by a smaller one, while keeping the capabilities of the bike. Removing the LiDAR and moving to a smaller computing unit could save around USD 4,500, which would make the bike much more attractive to bike-sharing companies. To replace the LiDAR, the camera must take over the LiDAR's tasks in the software pipeline. This thesis compares different camera frameworks to complete these tasks and investigates the limitations of the camera. Finally, it checks whether the software pipeline can run on a smaller computing unit.
+
+To replace the LiDAR, the camera must take over the LiDAR's tasks in the software pipeline. This thesis compares different camera frameworks and investigates the limitations of the camera. Finally, it checks whether the software pipeline can run on a smaller computing unit.
 \chgd{The AutoBike is an autonomous shared bicycle: it drives itself to the next user or back to a station, so that operators no longer need vans and staff to redistribute their bicycles.}
 \chgd{Its sensors and its computer are still too expensive for a fleet: at list prices, the LiDAR that localizes the bicycle and maps the ground, and the onboard computer it requires, cost USD~4,759 per bicycle.}
 \chgd{We propose to replace the LiDAR with the stereo camera that is already mounted on the bicycle and the computer with a low-cost board, which would save USD~4,450 per bicycle.}
 
 \chg{This thesis investigates whether the camera can replace the LiDAR in its two tasks, the localization and the elevation map, and how much computing capacity the camera-based pipeline needs compared with the LiDAR-based one, and thus whether it can run on low-cost hardware.}
 
+%TODO Dani: This whole part doesn't belong in the abstract. The abstract should only motivate and convince the reader to read the report. Details that help achieve that should be added, else removed. 
 \abslabel{Odometry}\chg{Four open-source visual-inertial odometry (VIO) pipelines were compared on eleven recordings of the bicycle against the LiDAR odometry DLIO and RTK-GNSS.}
 Basalt was selected: it had the lowest local error, no failed run and ran at twice real time on four CPU cores.
 A weighting of distant points, a calibration correction from the GNSS speed and robust tuning lowered its error over \SI{10}{m} from \SI{0.18}{m} to \SI{0.12}{m}.

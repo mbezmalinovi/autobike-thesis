@@ -50,12 +50,23 @@ M3 & Position ahead & $\leq$ \SI{0.17}{m} farther than the LiDAR map, \SI{1}{m} 
 All three requirements are about safety, and a map can meet them and still be of little use: one that forbids free ground is just as safe, but leaves the planner no way through.
 We call cells that only the camera map forbids phantoms, and we report how much of the ground they cover.
 
+%TODO Dani: Again here don't just use the word "Approach". Use a title that explain to the reader more what we are about to explain. Keep it short.
 \section{Approach}
 \label{sec:impl-elevation}
 A stereo camera sees every point of the scene twice, once in the left and once in the right image, and the closer the point is, the farther it is shifted between the two.
 This shift, the disparity, gives the distance of the point.
 The OAK-D computes it for every pixel on its own processor and delivers the result as a depth image of $640 \times 400$ pixels, about 15 times per second~\cite{luxonis2026depthaicore,autobike2026eval8dec}.
 
+%TODO Dani: Avoid ; Write full sentences.
+%TODO Dani: Explain a bit more but keep it simple how the lethal cell is created. 
+% MERGE 2 Jan 2027: the text below is the Overleaf side of a merge conflict (version Dani commented on, state of 1 Jan 06:38), kept as a comment; the text of main follows after it.
+% | \paragraph{From the stereo image to the map.}
+% | \chg{\Cref{fig:map-pipeline} shows the chain from the depth image to a lethal cell.}
+% | \chg{A stereo camera finds each point of the left image again in the right image; how far the point has shifted, the disparity, gives its distance.}
+% | \chg{The OAK-D computes this depth image on its own processor, at $640 \times 400$ pixels and about \SI{15}{Hz}~\cite{luxonis2026depthaicore,autobike2026eval8dec}.}
+% | \chg{From there the chain is the team's chain for the LiDAR: the depth pixels become 3-D points, are transformed into the map frame with the camera mounting and the pose, and are fused into a grid of \SI{0.1}{m} cells with our port of the team's height update~\cite{miki2022elevation} and the team's parameters.}
+% | \chg{We built the map offline from recordings, every second from a window of \SI{3}{s}.}
+% MERGE end of the Overleaf side.
 % Marko, 1 Jan 2027: wording after his comment. The maps of the evaluation were computed from the recordings (offline); the planner did not ride on the camera map.
 \leavevmode\chgon
 From the depth image the Jetson builds the elevation map: a grid of \SI{10}{cm} $\times$ \SI{10}{cm} cells that holds the height of the ground, filled from the camera images of the last \SI{3}{s} with the height update of the team~\cite{miki2022elevation}.
@@ -70,6 +81,14 @@ For the evaluation we computed the map from the recordings, once per second.
   \label{fig:map-pipeline}
 \end{figure}
 
+%TODO Dani: Remove it from here.
+% MERGE 2 Jan 2027: the text below is the Overleaf side of a merge conflict (version Dani commented on, state of 1 Jan 06:38), kept as a comment; the text of main follows after it.
+% | \paragraph{Removing phantoms.}
+% | \chg{We tried two measures against phantoms.}
+% | \chg{The first corrects a constant offset of the disparity before the 3-D points are computed~\cite{autobike2026disparityfix}.}
+% | \chg{The second deletes lethal patches of fewer than 100 cells~\cite{autobike2026blobfilter}.}
+% | \chg{\Cref{sec:results-elevation} gives their effect.}
+% MERGE end of the Overleaf side.
 \section{Evaluation Method}
 \label{sec:method-map}
 
@@ -97,6 +116,7 @@ Missed obstacles are what M1 to M3 are about, phantoms cost ground that the bicy
   \label{fig:map-examples}
 \end{figure}
 
+%TODO Dani: Not understandable. 
 \paragraph{Count per obstacle.}
 % Marko, 1 Jan 2027: 'why not 6?'. The count uses the region of the first test, 0.5-6.2 m ahead (appendix C.1). There the 6.2 m are measured from
 % the LiDAR frame dlio_link and are how far the controller reads the map (docs/analysis/2026-12-11_best_map/review_3.md); the front of the bicycle
