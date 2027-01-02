@@ -46,9 +46,12 @@ M3 & Position ahead & $\leq$ \SI{0.17}{m} farther than the LiDAR map, \SI{1}{m} 
 \chg{A map that meets them is still useless to the planner if it forbids free ground.}
 \chg{We call such cells phantoms and report their area.}
 
+%TODO Dani: Again here don't just use the word "Approach". Use a title that explain to the reader more what we are about to explain. Keep it short.
 \section{Approach}
 \label{sec:impl-elevation}
 
+%TODO Dani: Avoid ; Write full sentences.
+%TODO Dani: Explain a bit more but keep it simple how the lethal cell is created. 
 \paragraph{From the stereo image to the map.}
 \chg{\Cref{fig:map-pipeline} shows the chain from the depth image to a lethal cell.}
 \chg{A stereo camera finds each point of the left image again in the right image; how far the point has shifted, the disparity, gives its distance.}
@@ -63,6 +66,7 @@ M3 & Position ahead & $\leq$ \SI{0.17}{m} farther than the LiDAR map, \SI{1}{m} 
   \label{fig:map-pipeline}
 \end{figure}
 
+%TODO Dani: Remove it from here.
 \paragraph{Removing phantoms.}
 \chg{We tried two measures against phantoms.}
 \chg{The first corrects a constant offset of the disparity before the 3-D points are computed~\cite{autobike2026disparityfix}.}
@@ -79,6 +83,7 @@ M3 & Position ahead & $\leq$ \SI{0.17}{m} farther than the LiDAR map, \SI{1}{m} 
 \paragraph{State of the stereo calibration.}
 \chg{Two measurements describe the calibration of each recording, independent of the map: the offset between the rows of the rectified left and right images, and the offset of the disparity against a board at a known distance~\cite{autobike2026perbag,autobike2026disparityfix}.}
 
+%TODO Dani: Not understandable. 
 \paragraph{Count per obstacle.}
 M1 to M3 are counted per obstacle~\cite{autobike2026objects}.
 \chg{An obstacle is a group of touching lethal cells of the LiDAR map, \SIrange{0.5}{6.2}{m} ahead and in the view of the camera; long obstacles such as walls are cut into pieces of about \SI{1}{m}.}
