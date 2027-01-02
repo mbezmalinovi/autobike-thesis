@@ -30,15 +30,15 @@ We recommend running at least two candidates on recordings from the target senso
 % and 25-31 satellites were in view, which points to the antenna installation; K132: the antenna is about 1 m behind the LiDAR.
 % The interference test (OP-110) was not run.
 DLIO is not ground truth and the RTK solution was float on almost all rides: the local error is reliable, the global one is not.
-\chg{We attribute the float solution to the GNSS antenna, which sits at the rear of the bicycle next to the densely packed electronics.}
+We attribute the float solution to the GNSS antenna, which sits at the rear of the bicycle next to the densely packed electronics.
 The error after an outage was measured on open ground on one day; in the city only 39 start points have a valid reference.
 All recordings were made in November, in dry weather, with the bicycle pushed by hand.
 
 \section{Elevation Map}
 \label{sec:disc-map}
 With an intact stereo calibration the camera map meets the three safety requirements.
-\chg{What limits the map is the depth of the camera, that is its calibration and the small disparity far ahead; the pose of the VIO is not the limit (\cref{sec:results-map-pose}).}
-\chg{As for the odometry, the cause is the geometry: far ahead one pixel of disparity decides the distance (\cref{fig:pixel}).}
+What limits the map is the depth of the camera, that is its calibration and the small disparity far ahead; the pose of the VIO is not the limit (\cref{sec:results-map-pose}).
+As for the odometry, the cause is the geometry: far ahead one pixel of disparity decides the distance (\cref{fig:pixel}).
 A step of \SI{10}{cm} needs subpixel matching, and one pixel of calibration error fills the map with phantoms.
 The calibration changed within one day without anybody touching the camera.
 The map therefore needs a check of the calibration at every start.
@@ -55,8 +55,6 @@ The camera does not make the computation cheaper: Basalt needs more CPU than DLI
 The saving is the sensor.
 The VIO needs neither a GPU nor software bound to one vendor, which is what allows a smaller computer.
 For the VIO, a measurement from the literature on the same cores supports the step to a low-cost board.
-\leavevmode\chgon
 For the whole pipeline our estimate comes to about \SI{80}{\percent} of the four large cores of such a board (\cref{sec:computing-equivalent}).
 The elevation map is the one part that still uses the NVIDIA GPU; we have already rewritten its update so that it no longer depends on NVIDIA, and this version runs on the Jetson (\cref{app:computing}).
 The next step is to run the pipeline on the board itself.
-\chgoff

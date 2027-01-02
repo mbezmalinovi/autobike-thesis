@@ -27,29 +27,24 @@ Scaled by the clock frequency, this corresponds to about 2.2 and 3.2 of the four
 The camera-based odometry needs more computing than the LiDAR-based one, but the VIO fits such a board, and the whole pipeline would fill most of its large cores.
 
 \paragraph{Answer.}
-\leavevmode\chgon
 The camera can take over the localization of the bicycle, and it does so without a GPU, which opens the way to a low-cost computer.
 For the elevation map it is not there yet: the map is safe while the stereo calibration is intact, but it forbids too much free ground for the planner.
 Both limits have the same origin, and it lies in the camera, not in the software.
 Its two lenses are \SI{7.5}{cm} apart, which leaves distant points less than two pixels of disparity, so a calibration error of one pixel changes the scale of the odometry and fills the map with phantoms.
 This mattered more than the choice of the pipeline or its parameters.
 A camera with a larger baseline and a check of its calibration at every start are therefore the two steps that bring the bicycle closest to riding without the LiDAR.
-\chgoff
 
 \section{Outlook}
 \paragraph{Calibration.}
-\leavevmode\chgon
 A check of the stereo calibration at every start is the first step for both tasks.
 The offset between the rows of the two images can be measured on any scene without a target (\cref{sec:method-map}), so the bicycle can run this check by itself before it starts.
 It does not catch everything: the first afternoon recording had the largest row offset of the day and a good map (\cref{app:camera-calibration}).
 The offset of the disparity needs a known distance or a known speed.
 For the odometry the GNSS speed provides it and already corrects the calibration offline; estimating this correction online while riding would remove the recalibration per day.
-\chgoff
 
 \paragraph{A camera with a larger baseline.}
 % OAK-D LR: Luxonis documentation and shop page, read on 1 Jan 2027 (web chat); docs/drafts/op113_hardware_options.md (research only).
 % Present camera USD 679 (Table 1.1). Own rig: design of the old appendix H (a2e6e1b), not built.
-\leavevmode\chgon
 The baseline is the largest lever, because the disparity of every point grows with it.
 The smallest step is the OAK-D~LR of the same manufacturer~\cite{luxonis2026oakdlr}: three global-shutter cameras with baselines of 5, 10 and \SI{15}{cm}, an integrated IMU and the same software as the present camera.
 Its widest pair doubles the baseline, and at a list price of USD~779 it costs USD~100 more than the present camera~\cite{luxonis2026oakdlrshop}.
@@ -59,23 +54,18 @@ The larger step is a stereo rig of our own: two global-shutter camera modules wi
 The baseline can then be chosen; \SI{20}{cm} would raise the disparity by a factor of 2.7 at the same focal length.
 The price is stiffness and software: the profile must not twist, and the modules need their own driver on every computer.
 Building and validating such a rig is a thesis of its own.
-\chgoff
 
 \paragraph{Resolution.}
-\leavevmode\chgon
 The present camera also delivers images of $1280 \times 800$ pixels, which doubles the disparity in pixels without new hardware.
 On the approaches to a step this removed the height error of the map, but not the false obstacles, and the Ethernet link of the camera then carried fewer than 20 images per second (\cref{app:elevation-attempts}).
 A test on rides is open.
-\chgoff
 
 \paragraph{Additional sensors.}
-\leavevmode\chgon
 The error after an outage is a heading error, and the bicycle already carries the sensors that can bound it.
 The steering encoder follows the curvature of the ridden path linearly (correlation \num{-0.997} in our turn test~\cite{autobike2026turntest}), and together with the wheel speed it gives an odometry that does not depend on the camera.
 Fused with the VIO it adds two things that camera and IMU do not provide: the constraint that a bicycle does not move sideways, and a distance that does not depend on the stereo calibration~\cite{wu2017vinsonwheels}.
 While GNSS is available, its course over ground bounds the heading; fusing GNSS tightly into the estimator, as in OKVIS2-X~\cite{boche2025okvis2x}, is the step after that.
-\chgoff
 
 \paragraph{Low-cost hardware.}
 Running the pipeline on an RK3588 board turns the estimate of \cref{ch:computing} into a measurement.
-\chg{The VIO needs only the CPU, and the update of the elevation map is ready in a version without CUDA (\cref{app:computing}).}
+The VIO needs only the CPU, and the update of the elevation map is ready in a version without CUDA (\cref{app:computing}).

@@ -5,15 +5,15 @@
 
 \section{Motivation}
 % TODO Dani: Remove the first sentence. Change the second accordingly.
-\chgd{Bike-sharing systems went through several generations before they became successful~\cite{fishman2016bikeshare}.}
-\chgd{Today their largest operating cost is rebalancing, moving bicycles from where trips end to where they start: it accounts for \SI{30}{\percent} to over \SI{50}{\percent} of the operating costs~\cite{itdp2018bikeshare}.}
+Bike-sharing systems went through several generations before they became successful~\cite{fishman2016bikeshare}.
+Today their largest operating cost is rebalancing, moving bicycles from where trips end to where they start: it accounts for \SI{30}{\percent} to over \SI{50}{\percent} of the operating costs~\cite{itdp2018bikeshare}.
 Autonomous bicycles that reposition themselves have been proposed as an answer~\cite{sanchez2020autonomous}; an agent-based simulation concluded that the efficiency of such a fleet could compensate for the additional cost of the bicycles~\cite{sanchez2022performance}.
-\chgd{The AutoBike, developed in a focus project at ETH Zurich~\cite{autobike2026report}, is such a bicycle: it drives itself to the next user or back to a station and so removes the vans and the staff that rebalancing needs today.}
+The AutoBike, developed in a focus project at ETH Zurich~\cite{autobike2026report}, is such a bicycle: it drives itself to the next user or back to a station and so removes the vans and the staff that rebalancing needs today.
 
 Whether autonomy pays off is decided by the cost it adds to every single bicycle, because the fleet multiplies it.
 A shared bicycle is also parked unattended in public space: in Paris, 9,000 bicycles of the Vélib' system were damaged or stolen in one year, at about EUR~650 for a new bicycle~\cite{citylab2013velib}.
-The LiDAR of the AutoBike alone costs more than such a complete shared bicycle, \chgd{and the onboard computer it requires costs almost three times as much as the LiDAR} (\cref{tab:components}).
-\chgd{This thesis therefore examines whether the stereo camera that is already mounted on the bicycle can replace the LiDAR, and whether the software then fits a low-cost computer.}
+The LiDAR of the AutoBike alone costs more than such a complete shared bicycle, and the onboard computer it requires costs almost three times as much as the LiDAR (\cref{tab:components}).
+This thesis therefore examines whether the stereo camera that is already mounted on the bicycle can replace the LiDAR, and whether the software then fits a low-cost computer.
 %TODO Dani: In general, this applies not  only to this part, try to guide readers when reading. Here the next chapter pops up and a reader doesn't understand why "The AutoBike System" should be discussed next.
 
 \section{The AutoBike System}
@@ -22,18 +22,18 @@ The LiDAR of the AutoBike alone costs more than such a complete shared bicycle, 
 %TODO Dani: Add an illustration of both tasks of the LiDAR. Define the term IMU as IMU, the Inertial Measurement Unit. From the part with Nav2 plans... not very clear. Write it more clearly. 
 %TODO Dani: Explain quickly like the "the camera" section the specs of the LiDAR. But only such that the reader later in the text (in the discussion and the conclusion) can understand the advantages and disadvantages of the LiDAR.
 The AutoBike drives autonomously at walking speed, \SI{5}{km/h} (\SI{1.39}{m/s})~\cite{autobike2026report}.
-\chg{\Cref{fig:bike} shows its sensors and its computer.}
+\Cref{fig:bike} shows its sensors and its computer.
 \paragraph{How the bicycle drives today.}
-The software runs on ROS~2 Humble on \chg{the onboard computer, an NVIDIA Jetson AGX Orin 64\,GB}.
-The LiDAR\chg{, a Hesai JT128,} has two tasks.
+The software runs on ROS~2 Humble on the onboard computer, an NVIDIA Jetson AGX Orin 64\,GB.
+The LiDAR, a Hesai JT128, has two tasks.
 First, DLIO~\cite{chen2023dlio} estimates the pose of the bicycle from the LiDAR scans and the LiDAR's IMU.
-Second, the LiDAR points are fused into an elevation map, a grid \chg{of $\SI{10}{cm} \times \SI{10}{cm}$ cells} that stores the height of the ground around the bicycle, in which curbs, steps and ramps are detected.
-Nav2 plans a path on this map and follows it with the pose from DLIO; the GNSS receiver aligns the route with the odometry but does not correct the pose itself\chg{: on every accepted fix, a filter updates the upcoming waypoints in the odometry frame}~\cite{autobike2026report,autobike2026teamcode}.
+Second, the LiDAR points are fused into an elevation map, a grid of $\SI{10}{cm} \times \SI{10}{cm}$ cells that stores the height of the ground around the bicycle, in which curbs, steps and ramps are detected.
+Nav2 plans a path on this map and follows it with the pose from DLIO; the GNSS receiver aligns the route with the odometry but does not correct the pose itself: on every accepted fix, a filter updates the upcoming waypoints in the odometry frame~\cite{autobike2026report,autobike2026teamcode}.
 
 \paragraph{The camera.}
 %TODO Dani: Reference an image to tell the reader where the camera is.
-The OAK-D Pro W PoE is already mounted at the front of the bicycle\chg{; so far the team has used it only for the parking maneuver}.
-It has two global-shutter sensors with a baseline of \SI{7.5}{cm}, an on-device processor that computes the stereo depth\chg{, an infrared dot projector and an infrared flood light for dark scenes,} and an integrated IMU~\cite{luxonis2026oakdprow}.
+The OAK-D Pro W PoE is already mounted at the front of the bicycle; so far the team has used it only for the parking maneuver.
+It has two global-shutter sensors with a baseline of \SI{7.5}{cm}, an on-device processor that computes the stereo depth, an infrared dot projector and an infrared flood light for dark scenes, and an integrated IMU~\cite{luxonis2026oakdprow}.
 It has no moving parts and costs about half as much as the LiDAR. 
 %TODO Dani: back up the cost claim with a reference
 
@@ -41,21 +41,21 @@ It has no moving parts and costs about half as much as the LiDAR.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figures/autobike_system.png}
-  \caption{\chg{The AutoBike with its LiDAR, stereo camera, onboard computer and GNSS receiver, with list prices~\cite{aifitlab2026jt128,nvidia2026faq,luxonis2026oakdproshop}.}}
+  \caption{The AutoBike with its LiDAR, stereo camera, onboard computer and GNSS receiver, with list prices~\cite{aifitlab2026jt128,nvidia2026faq,luxonis2026oakdproshop}.}
   \label{fig:bike}
 \end{figure}
 
 %TODO Dani: This part is a bit reduntant. 
 \paragraph{What a replacement would save.}
 % 1,260 + 3,499 + 679 = 5,438; 679 + 309 = 988; 5,438 - 988 = 4,450; 3,499 - 309 = 3,190
-LiDAR, onboard computer and camera together cost USD~5,438 \chg{at list prices (\cref{tab:components})}; the camera with an RK3588 board at USD~309 costs USD~988.
-\chg{A replacement would thus save USD~4,450 per bicycle: USD~1,260 by removing the LiDAR and USD~3,190 by replacing the Jetson with the low-cost board.}
-\chg{The second part requires that the remaining software fits such a board.}
+LiDAR, onboard computer and camera together cost USD~5,438 at list prices (\cref{tab:components}); the camera with an RK3588 board at USD~309 costs USD~988.
+A replacement would thus save USD~4,450 per bicycle: USD~1,260 by removing the LiDAR and USD~3,190 by replacing the Jetson with the low-cost board.
+The second part requires that the remaining software fits such a board.
 In July 2026 NVIDIA raised the list price of the Jetson from USD~1,999 to USD~3,499 and gives no availability guarantee for it~\cite{nvidia2026faq,cnx2026jetsonprices}.
 
 \begin{table}[H]
 \centering\small
-\caption{Sensors and computer of the AutoBike with list prices~\cite{aifitlab2026jt128,nvidia2026faq,luxonis2026oakdproshop,cnx2026sbcprices}\chg{, and the low-cost board that could replace the computer}.}
+\caption{Sensors and computer of the AutoBike with list prices~\cite{aifitlab2026jt128,nvidia2026faq,luxonis2026oakdproshop,cnx2026sbcprices}, and the low-cost board that could replace the computer.}
 \label{tab:components}
 \begin{tabularx}{\textwidth}{@{}P{3.6cm}LP{2.2cm}@{}}
 \toprule
@@ -84,20 +84,20 @@ The solution must therefore not depend on software that exists only for NVIDIA h
 % TODO Dani The previous paragraph doesn't introduce the research questions. Add a smooth transition to the research questions.
 % Marko, 1 Jan: the research question is 'Replacing the LiDAR with the camera on low-cost hardware'.
 \begin{quote}
-\textbf{Research question.} \chg{\emph{Can the camera replace the LiDAR of the autonomous bicycle on low-cost hardware?}}
+\textbf{Research question.} \emph{Can the camera replace the LiDAR of the autonomous bicycle on low-cost hardware?}
 \begin{description}[leftmargin=1.2cm,labelwidth=0.9cm,labelsep=0.3cm]
   \item[Q1] \emph{Odometry: can stereo VIO replace DLIO for the localization, and which pipeline is best suited?}
   \item[Q2] \emph{Elevation map: can the stereo depth of the camera replace the LiDAR points for the elevation map?}
-  \item[Q3] \chg{\emph{Computing: how much computing capacity does the camera-based pipeline need compared with the LiDAR-based one, and does it fit low-cost hardware?}}
+  \item[Q3] \emph{Computing: how much computing capacity does the camera-based pipeline need compared with the LiDAR-based one, and does it fit low-cost hardware?}
 \end{description}
 \end{quote}
 
-\chg{Q1 and Q2 are answered on recordings of the bicycle, with the LiDAR as the reference.}
-\chg{All measurements were made on the Jetson of the bicycle, where the LiDAR and DLIO were available on the same rides; Q3 is answered with the load measured there, converted to the low-cost board.}
+Q1 and Q2 are answered on recordings of the bicycle, with the LiDAR as the reference.
+All measurements were made on the Jetson of the bicycle, where the LiDAR and DLIO were available on the same rides; Q3 is answered with the load measured there, converted to the low-cost board.
 
 %TODO Dani: Use the same structure as the table of contents in the beginning.
 \section{Outline}
-\begin{center}\small\chgon
+\begin{center}\small
 \begin{tabularx}{\textwidth}{@{}P{1.6cm}P{3.6cm}L@{}}
 \toprule
 \textbf{Chapter} & \textbf{Title} & \textbf{Content} \\

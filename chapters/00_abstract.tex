@@ -13,24 +13,24 @@
 %TODO Dani: Suggestion for the abstract: AutoBike is an autonomous bicycle that aims to solve the redistribution problem of bike sharing. This bachelor thesis tries to reduce the cost of the AutoBike to make it a more attractive solution for bike-sharing companies. It analyses whether the camera on the bike can replace the LiDAR, and whether the computing unit can be replaced by a smaller one, while keeping the capabilities of the bike. Removing the LiDAR and moving to a smaller computing unit could save around USD 4,500, which would make the bike much more attractive to bike-sharing companies. To replace the LiDAR, the camera must take over the LiDAR's tasks in the software pipeline. This thesis compares different camera frameworks to complete these tasks and investigates the limitations of the camera. Finally, it checks whether the software pipeline can run on a smaller computing unit.
 
 To replace the LiDAR, the camera must take over the LiDAR's tasks in the software pipeline. This thesis compares different camera frameworks and investigates the limitations of the camera. Finally, it checks whether the software pipeline can run on a smaller computing unit.
-\chgd{The AutoBike is an autonomous shared bicycle: it drives itself to the next user or back to a station, so that operators no longer need vans and staff to redistribute their bicycles.}
-\chgd{Its sensors and its computer are still too expensive for a fleet: at list prices, the LiDAR that localizes the bicycle and maps the ground, and the onboard computer it requires, cost USD~4,759 per bicycle.}
-\chgd{We propose to replace the LiDAR with the stereo camera that is already mounted on the bicycle and the computer with a low-cost board, which would save USD~4,450 per bicycle.}
+The AutoBike is an autonomous shared bicycle: it drives itself to the next user or back to a station, so that operators no longer need vans and staff to redistribute their bicycles.
+Its sensors and its computer are still too expensive for a fleet: at list prices, the LiDAR that localizes the bicycle and maps the ground, and the onboard computer it requires, cost USD~4,759 per bicycle.
+We propose to replace the LiDAR with the stereo camera that is already mounted on the bicycle and the computer with a low-cost board, which would save USD~4,450 per bicycle.
 
-\chg{This thesis investigates whether the camera can replace the LiDAR in its two tasks, the localization and the elevation map, and how much computing capacity the camera-based pipeline needs compared with the LiDAR-based one, and thus whether it can run on low-cost hardware.}
+This thesis investigates whether the camera can replace the LiDAR in its two tasks, the localization and the elevation map, and how much computing capacity the camera-based pipeline needs compared with the LiDAR-based one, and thus whether it can run on low-cost hardware.
 
 %TODO Dani: This whole part doesn't belong in the abstract. The abstract should only motivate and convince the reader to read the report. Details that help achieve that should be added, else removed. 
-\abslabel{Odometry}\chg{Four open-source visual-inertial odometry (VIO) pipelines were compared on eleven recordings of the bicycle against the LiDAR odometry DLIO and RTK-GNSS.}
+\abslabel{Odometry}Four open-source visual-inertial odometry (VIO) pipelines were compared on eleven recordings of the bicycle against the LiDAR odometry DLIO and RTK-GNSS.
 Basalt was selected: it had the lowest local error, no failed run and ran at twice real time on four CPU cores.
 A weighting of distant points, a calibration correction from the GNSS speed and robust tuning lowered its error over \SI{10}{m} from \SI{0.18}{m} to \SI{0.12}{m}.
 The odometry has to bridge a GNSS outage of \SI{60}{m} with less than \SI{1.5}{m} longitudinal and \SI{2.15}{m} lateral error.
 In simulated outages on open ground its median error stays within both limits, while the 95th percentile of the lateral error exceeds its limit after \SI{50}{m}.\danim{double-check the whole evaluation of the odometry}
 
-\abslabel{Elevation map}\chg{The map is built from the stereo depth of the camera.}
-\chg{Three safety goals were tested on 162 obstacles in recordings of one afternoon: the map missed one obstacle, more than \SI{4.5}{m} ahead, placed one more than \SI{0.45}{m} to the side and placed none more than \SI{0.17}{m} too far at \SI{1}{m}.}
+\abslabel{Elevation map}The map is built from the stereo depth of the camera.
+Three safety goals were tested on 162 obstacles in recordings of one afternoon: the map missed one obstacle, more than \SI{4.5}{m} ahead, placed one more than \SI{0.45}{m} to the side and placed none more than \SI{0.17}{m} too far at \SI{1}{m}.
 In recordings of the same morning, in which the stereo calibration was off by about one pixel, the map could not be judged, and it forbids too much free ground to be usable for the planner yet.
 
-\abslabel{Computing}\chg{In real time the Basalt node needs about 3.5 of the twelve cores of the onboard computer, more than the LiDAR odometry it replaces, and together with the rest of the navigation stack about five; scaled by the clock frequency this corresponds to about three of the four performance cores of a low-cost ARM board.}\danim{double-check the computing numbers}
+\abslabel{Computing}In real time the Basalt node needs about 3.5 of the twelve cores of the onboard computer, more than the LiDAR odometry it replaces, and together with the rest of the navigation stack about five; scaled by the clock frequency this corresponds to about three of the four performance cores of a low-cost ARM board.\danim{double-check the computing numbers}
 
 \abslabel{Conclusion}The main limits of both tasks are the stereo calibration, which changed within one day, and the short baseline of the camera; both had a larger effect than the choice of the pipeline or its parameters.
 With this camera the replacement is not yet complete; a check of the calibration at every start and a camera with a larger baseline are the next steps.
